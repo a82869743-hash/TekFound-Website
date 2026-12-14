@@ -1,0 +1,122 @@
+---
+import Icon from './Icon.astro';
+import { SITE, whatsappLink } from '../config/site';
+---
+
+<a href={whatsappLink()} target="_blank" rel="noopener" class="float-wa" aria-label="Chat with Tekfound System on WhatsApp">
+  <Icon name="whatsapp" size={28} />
+  <span class="float-wa__tip">Chat on WhatsApp</span>
+</a>
+
+<nav class="mobile-bar" aria-label="Quick contact">
+  <a href={`tel:${SITE.phone.tel}`}><Icon name="phone" size={20} /><span>Call</span></a>
+  <a href={whatsappLink()} target="_blank" rel="noopener"><Icon name="whatsapp" size={20} /><span>WhatsApp</span></a>
+  <a href="/contact/" class="is-primary"><Icon name="mail" size={20} /><span>Get Quote</span></a>
+</nav>
+
+<style>
+  .float-wa {
+    position: fixed;
+    right: 22px;
+    bottom: 22px;
+    z-index: 40;
+    display: grid;
+    place-items: center;
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    background: #1faa55;
+    color: #fff;
+    box-shadow:
+      0 14px 34px -10px rgba(31, 170, 85, 0.7),
+      inset 0 1px 0 rgba(255, 255, 255, 0.3);
+    transition: transform 0.4s var(--ease-out);
+  }
+  .float-wa::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 2px solid #1faa55;
+    animation: wa-ring 2.6s var(--ease-out) infinite;
+  }
+  @keyframes wa-ring {
+    from {
+      transform: scale(1);
+      opacity: 0.8;
+    }
+    to {
+      transform: scale(1.55);
+      opacity: 0;
+    }
+  }
+  .float-wa:hover {
+    transform: scale(1.06);
+  }
+  .float-wa__tip {
+    position: absolute;
+    right: calc(100% + 12px);
+    padding: 0.5rem 0.8rem;
+    border-radius: 8px;
+    background: #fff;
+    color: #111;
+    font-size: 0.8rem;
+    font-weight: 600;
+    white-space: nowrap;
+    opacity: 0;
+    transform: translateX(6px);
+    transition:
+      opacity 0.3s,
+      transform 0.3s var(--ease-out);
+    pointer-events: none;
+  }
+  .float-wa:hover .float-wa__tip {
+    opacity: 1;
+    transform: none;
+  }
+  .mobile-bar {
+    display: none;
+  }
+  @media (max-width: 640px) {
+    .float-wa {
+      display: none;
+    }
+    .mobile-bar {
+      position: fixed;
+      inset: auto 0 0 0;
+      z-index: 40;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1px;
+      padding-bottom: env(safe-area-inset-bottom);
+      background: var(--line);
+      border-top: 1px solid var(--line-2);
+      backdrop-filter: blur(16px);
+    }
+    .mobile-bar a {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      padding: 0.6rem 0 0.55rem;
+      background: rgba(9, 9, 11, 0.94);
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      color: var(--fg);
+    }
+    .mobile-bar a :global(svg) {
+      color: var(--gold-400);
+    }
+    .mobile-bar a.is-primary {
+      background: var(--gold-400);
+      color: var(--accent-ink);
+    }
+    .mobile-bar a.is-primary :global(svg) {
+      color: var(--accent-ink);
+    }
+    :global(body) {
+      padding-bottom: 62px;
+    }
+  }
+</style>

@@ -1,0 +1,536 @@
+---
+import { Image, getImage } from 'astro:assets';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import TraceArt from '../../components/TraceArt.astro';
+import Icon from '../../components/Icon.astro';
+import CaseCard from '../../components/CaseCard.astro';
+import { CASE_STUDIES, type CaseStudy } from '../../data/caseStudies';
+import { SERVICES } from '../../data/services';
+import { SITE, whatsappLink } from '../../config/site';
+import { articleSchema } from '../../lib/schema';
+
+export function getStaticPaths() {
+  return CASE_STUDIES.map((study, i) => ({
+    params: { slug: study.slug },
+    props: {
+      study,
+      prev: CASE_STUDIES[(i - 1 + CASE_STUDIES.length) % CASE_STUDIES.length],
+      next: CASE_STUDIES[(i + 1) % CASE_STUDIES.length],
+    },
+  }));
+}
+
+interface Props {
+  study: CaseStudy;
+  prev: CaseStudy;
+  next: CaseStudy;
+}
+const { study, prev, next } = Astro.props;
+const path = `/portfolio/${study.slug}/`;
+const crumbs = [
+  { name: 'Home', path: '/' },
+  { name: 'Portfolio', path: '/portfolio/' },
+  { name: study.shortTitle, path },
+];
+const services = study.services.map((id) => SERVICES.find((s) => s.id === id)).filter(Boolean) as typeof SERVICES;
+const ogImg = await getImage({ src: study.image, width: 1200, format: 'jpg' });
+const others = CASE_STUDIES.filter((c) => c.slug !== study.slug);
+const inquiry = study.services.includes('production-support-vendor-coordination') ? 'pilot' : 'design';
+---
+
+<BaseLayout
+  title={`${study.seoTitle} | Tekfound System`}
+  description={study.seoDescription}
+  keywords={study.keywords}
+  image={study.image}
+  imageAlt={study.imageAlt}
+  type="article"
+  crumbs={crumbs}
+  jsonLd={[
+    articleSchema({
+      title: study.seoTitle,
+      description: study.seoDescription,
+      path,
+      image: new URL(ogImg.src, SITE.url).href,
+      published: new Date('2026-08-01'),
+      type: 'Article',
+      keywords: study.keywords,
+    }),
+  ]}
+>
+  <header class="cs-hero">
+    <TraceArt seed={study.no.charCodeAt(1) * 7} count={10} opacity={0.55} />
+    <div class="container cs-hero__grid">
+      <div class="cs-hero__copy">
+        <Breadcrumbs items={crumbs} />
+        <p class="eyebrow" data-reveal><span class="ref">CASE {study.no}</span> {study.category}</p>
+        <h1 class="cs-hero__title" data-split>{study.title}</h1>
+        <p class="cs-hero__spec mono" data-reveal style="--d:200">
+          <Icon name="gauge" /> {study.specification}
+        </p>
+        <dl class="cs-hero__hl" data-reveal style="--d:300">
+          {
+            study.highlights.map((h) => (
+              <div>
+                <dt>{h.value}</dt>
+                <dd>{h.label}</dd>
+              </div>
+            ))
+          }
+        </dl>
+      </div>
+      <figure class:list={['cs-hero__media fiducials', `fit-${study.imageFit}`]} data-reveal="blur">
+        <a href={ogImg.src} data-lightbox="image" data-caption={study.imageAlt} aria-label="View full-size image">
+          <Image
+            src={study.image}
+            alt={study.imageAlt}
+            widths={[600, 900, 1300]}
+            sizes="(min-width: 1024px) 50vw, 92vw"
+            loading="eager"
+            fetchpriority="high"
+          />
+        </a>
+        <figcaption class="mono xs">FIG. {study.no} — {study.shortTitle}</figcaption>
+      </figure>
+    </div>
+  </header>
+
+  <section class="section cs-body">
+    <div class="container cs-body__grid">
+      <aside class="cs-sheet" aria-labelledby="sheet-title">
+        <div class="cs-sheet__head">
+          <h2 id="sheet-title" class="mono xs">Datasheet</h2>
+          <span class="mono xs">TFS-CS{study.no}</span>
+        </div>
+        <table>
+          <tbody>
+            {
+              study.specs.map((s) => (
+                <tr>
+                  <th scope="row">{s.label}</th>
+                  <td>{s.value}</td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+        <div class="cs-sheet__svc">
+          <p class="label">Services involved</p>
+          <ul>
+            {
+              services.map((s) => (
+                <li>
+                  <a href={`/services/#${s.id}`}>
+                    <span class="mono xs">{s.code}</span> {s.short} <Icon name="arrow" />
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+        </div>
+      </aside>
+
+      <article class="cs-article">
+        <section aria-labelledby="challenge-title" class="cs-block">
+          <p class="eyebrow" data-reveal><span class="ref">01</span> The challenge</p>
+          <h2 id="challenge-title" class="visually-hidden">The challenge</h2>
+          <p class="cs-challenge" data-scrub-text>{study.challenge}</p>
+        </section>
+
+        <section aria-labelledby="solution-title" class="cs-block">
+          <p class="eyebrow" data-reveal><span class="ref">02</span> Our solution</p>
+          <h2 id="solution-title" class="h2" data-split>
+            How we <em class="accent">engineered it.</em>
+          </h2>
+          <ol class="cs-steps">
+            {
+              study.solution.map((s, i) => (
+                <li data-reveal style={`--d:${i * 90}`}>
+                  <span class="cs-steps__no mono">{String(i + 1).padStart(2, '0')}</span>
+                  <p>{s}</p>
+                </li>
+              ))
+            }
+          </ol>
+        </section>
+
+        <section aria-labelledby="validation-title" class="cs-block cs-validate" data-reveal>
+          <p class="eyebrow"><span class="ref">03</span> Three-stage validation</p>
+          <h2 id="validation-title" class="h3">Signed off only after all three stages.</h2>
+          <ol class="cs-validate__row">
+            <li><Icon name="flask" /> <span><strong>Calculation</strong><small>Stresses, losses & margins sized on paper</small></span></li>
+            <li><Icon name="wave" /> <span><strong>Bench validation</strong><small>Waveforms, probes & thermal data</small></span></li>
+            <li><Icon name="factory" /> <span><strong>Real-world performance</strong><small>Proven under industrial conditions</small></span></li>
+          </ol>
+        </section>
+
+        <div class="cs-cta" data-reveal>
+          <div>
+            <p class="h4">Building something similar?</p>
+            <p class="muted">Share your specification under NDA — we reply with a clear technical scope, timeline and quotation.</p>
+          </div>
+          <div class="cs-cta__btns">
+            <a href={`/contact/?inquiry=${inquiry}`} class="btn btn--primary">Discuss your project <Icon name="arrow" /></a>
+            <a href={whatsappLink(`Hello Tekfound System, I saw your case study "${study.shortTitle}" and would like to discuss a similar project.`)} class="btn btn--ghost" target="_blank" rel="noopener">
+              <Icon name="whatsapp" /> WhatsApp
+            </a>
+          </div>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <nav class="cs-pager" aria-label="More case studies">
+    <div class="container cs-pager__grid">
+      <a href={`/portfolio/${prev.slug}/`} class="cs-pager__link" rel="prev">
+        <span class="mono xs">← Previous case · {prev.no}</span>
+        <strong>{prev.shortTitle}</strong>
+      </a>
+      <a href="/portfolio/" class="cs-pager__all" aria-label="All case studies"><Icon name="grid" /></a>
+      <a href={`/portfolio/${next.slug}/`} class="cs-pager__link cs-pager__link--next" rel="next">
+        <span class="mono xs">Next case · {next.no} →</span>
+        <strong>{next.shortTitle}</strong>
+      </a>
+    </div>
+  </nav>
+
+  <section class="section theme-paper" aria-labelledby="more-title">
+    <div class="container">
+      <p class="eyebrow"><span class="ref">W4</span> More work</p>
+      <h2 class="h2" id="more-title" style="margin-block: 1.25rem 3rem">Other <em class="accent">case studies.</em></h2>
+      <div class="cs-more">
+        {others.map((c, i) => <CaseCard study={c} index={i} />)}
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .cs-hero {
+    position: relative;
+    overflow: hidden;
+    padding-top: calc(var(--top-offset) + clamp(2.5rem, 2rem + 3vw, 5rem));
+    padding-bottom: clamp(3.5rem, 3rem + 3vw, 6rem);
+    border-bottom: 1px solid var(--line);
+    background: radial-gradient(ellipse 70% 70% at 90% 10%, rgba(232, 182, 62, 0.1), transparent 60%), var(--ink-900);
+  }
+  .cs-hero__grid {
+    position: relative;
+    display: grid;
+    gap: clamp(2.5rem, 4vw, 4.5rem);
+    align-items: center;
+  }
+  @media (min-width: 1024px) {
+    .cs-hero__grid {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  .cs-hero__copy {
+    display: grid;
+    gap: 1.4rem;
+    justify-items: start;
+  }
+  .cs-hero__title {
+    font-family: var(--font-display);
+    font-stretch: 112%;
+    font-weight: 700;
+    font-size: clamp(2.1rem, 1.3rem + 2.8vw, 3.9rem);
+    line-height: 1.02;
+    letter-spacing: -0.02em;
+  }
+  .cs-hero__spec {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.6rem 1rem;
+    border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
+    border-radius: 999px;
+    color: var(--accent);
+    font-size: var(--fs-sm);
+    background: rgba(232, 182, 62, 0.06);
+  }
+  .cs-hero__spec :global(svg) {
+    width: 1rem;
+    height: 1rem;
+  }
+  .cs-hero__hl {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+    width: 100%;
+    margin-top: 0.75rem;
+  }
+  @media (min-width: 640px) {
+    .cs-hero__hl {
+      grid-template-columns: repeat(3, auto);
+      gap: clamp(1.25rem, 3vw, 3rem);
+      width: auto;
+    }
+    .cs-hero__hl div {
+      min-width: 7.5rem;
+    }
+  }
+  .cs-hero__hl dt {
+    font-family: var(--font-display);
+    font-stretch: 125%;
+    font-weight: 700;
+    font-size: clamp(1.45rem, 1rem + 2vw, 2.8rem);
+    line-height: 1;
+    white-space: nowrap;
+    background: var(--gold-grad);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .cs-hero__hl dd {
+    margin-top: 0.4rem;
+    font-size: var(--fs-xs);
+    color: var(--fg-dim);
+    max-width: 14ch;
+  }
+  .cs-hero__media {
+    position: relative;
+    margin: 0;
+    padding: 0.75rem;
+    border: 1px solid var(--line);
+    border-radius: 1.75rem;
+    background: rgba(255, 255, 255, 0.03);
+  }
+  .cs-hero__media a {
+    display: block;
+    overflow: hidden;
+    border-radius: 1.25rem;
+    background: #f1efe9;
+    aspect-ratio: 4 / 3;
+    cursor: zoom-in;
+  }
+  .cs-hero__media :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .cs-hero__media.fit-contain :global(img) {
+    object-fit: contain;
+    padding: 5%;
+  }
+  .cs-hero__media figcaption {
+    padding: 0.8rem 0.5rem 0.1rem;
+    color: var(--fg-dim);
+  }
+
+  .cs-body__grid {
+    display: grid;
+    gap: clamp(3rem, 5vw, 5rem);
+    align-items: start;
+  }
+  @media (min-width: 1024px) {
+    .cs-body__grid {
+      grid-template-columns: 22rem 1fr;
+    }
+    .cs-sheet {
+      position: sticky;
+      top: calc(var(--top-offset) + 2rem);
+    }
+  }
+  .cs-sheet {
+    border: 1px solid var(--line);
+    border-radius: 1.25rem;
+    overflow: hidden;
+    background: var(--surface, rgba(255, 255, 255, 0.02));
+  }
+  .cs-sheet__head {
+    display: flex;
+    justify-content: space-between;
+    padding: 1rem 1.25rem;
+    border-bottom: 1px solid var(--line);
+    background: rgba(232, 182, 62, 0.07);
+    color: var(--accent);
+  }
+  .cs-sheet table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--fs-sm);
+  }
+  .cs-sheet th,
+  .cs-sheet td {
+    padding: 0.8rem 1.25rem;
+    text-align: left;
+    vertical-align: top;
+    border-bottom: 1px dashed var(--line);
+  }
+  .cs-sheet th {
+    width: 42%;
+    font-family: var(--font-mono);
+    font-size: var(--fs-xs);
+    font-weight: 400;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--fg-dim);
+    padding-top: 0.95rem;
+  }
+  .cs-sheet__svc {
+    display: grid;
+    gap: 0.6rem;
+    padding: 1.1rem 1.25rem 1.25rem;
+  }
+  .cs-sheet__svc a {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.35rem 0;
+    font-size: var(--fs-sm);
+    font-weight: 500;
+  }
+  .cs-sheet__svc a .mono {
+    color: var(--accent);
+  }
+  .cs-sheet__svc a :global(svg) {
+    width: 0.95rem;
+    height: 0.95rem;
+    margin-left: auto;
+    color: var(--accent);
+  }
+  .cs-sheet__svc a:hover {
+    color: var(--accent);
+  }
+
+  .cs-article {
+    display: grid;
+    gap: clamp(3.5rem, 6vw, 6rem);
+  }
+  .cs-block {
+    display: grid;
+    gap: 1.5rem;
+  }
+  .cs-challenge {
+    font-family: var(--font-display);
+    font-stretch: 108%;
+    font-weight: 500;
+    font-size: clamp(1.45rem, 1rem + 1.6vw, 2.35rem);
+    line-height: 1.22;
+    letter-spacing: -0.01em;
+  }
+  .cs-steps {
+    display: grid;
+    gap: 0;
+    border-top: 1px solid var(--line);
+  }
+  .cs-steps li {
+    display: grid;
+    grid-template-columns: 3.5rem 1fr;
+    gap: 1rem;
+    padding: 1.5rem 0;
+    border-bottom: 1px solid var(--line);
+    font-size: var(--fs-lead);
+    line-height: 1.55;
+  }
+  .cs-steps__no {
+    color: var(--accent);
+    padding-top: 0.3em;
+  }
+  .cs-validate {
+    padding: clamp(1.5rem, 3vw, 2.5rem);
+    border: 1px solid var(--line);
+    border-radius: 1.5rem;
+    background:
+      radial-gradient(ellipse 80% 100% at 0% 0%, rgba(232, 182, 62, 0.08), transparent 60%),
+      var(--surface, transparent);
+  }
+  .cs-validate__row {
+    display: grid;
+    gap: 1rem;
+  }
+  @media (min-width: 760px) {
+    .cs-validate__row {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+  .cs-validate__row li {
+    display: flex;
+    gap: 0.85rem;
+    align-items: flex-start;
+  }
+  .cs-validate__row :global(svg) {
+    flex: none;
+    width: 1.4rem;
+    height: 1.4rem;
+    color: var(--accent);
+  }
+  .cs-validate__row span {
+    display: grid;
+    gap: 0.2rem;
+  }
+  .cs-validate__row small {
+    color: var(--fg-dim);
+    font-size: var(--fs-xs);
+  }
+  .cs-cta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+    padding-top: 2rem;
+    border-top: 1px solid var(--line);
+  }
+  .cs-cta > div:first-child {
+    display: grid;
+    gap: 0.4rem;
+    max-width: 44ch;
+  }
+  .cs-cta__btns {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+  }
+
+  .cs-pager {
+    border-block: 1px solid var(--line);
+  }
+  .cs-pager__grid {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: stretch;
+  }
+  .cs-pager__link {
+    display: grid;
+    gap: 0.4rem;
+    padding: 2rem 0;
+    transition: color 0.3s;
+  }
+  .cs-pager__link .mono {
+    color: var(--fg-dim);
+  }
+  .cs-pager__link strong {
+    font-family: var(--font-display);
+    font-stretch: 112%;
+    font-size: clamp(1.05rem, 0.9rem + 0.8vw, 1.6rem);
+  }
+  .cs-pager__link:hover {
+    color: var(--accent);
+  }
+  .cs-pager__link--next {
+    text-align: right;
+  }
+  .cs-pager__all {
+    display: grid;
+    place-items: center;
+    padding-inline: clamp(1rem, 3vw, 3rem);
+    border-inline: 1px solid var(--line);
+    color: var(--accent);
+  }
+  .cs-pager__all :global(svg) {
+    width: 1.3rem;
+    height: 1.3rem;
+  }
+  .cs-more {
+    display: grid;
+    gap: 1.25rem;
+  }
+  @media (min-width: 760px) {
+    .cs-more {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+</style>

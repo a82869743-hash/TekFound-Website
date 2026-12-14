@@ -1,0 +1,79 @@
+---
+/** Tekfound mark (vector-traced from the official logo) + wordmark. */
+import markRaw from '../assets/images/brand/tekfound-mark.svg?raw';
+interface Props {
+  class?: string;
+  size?: 'sm' | 'md' | 'lg';
+  wordmark?: boolean;
+  id?: string;
+}
+const { class: className, size = 'md', wordmark = true, id = 'tf' } = Astro.props;
+const d = markRaw.match(/ d="([^"]+)"/)?.[1] ?? '';
+const vb = markRaw.match(/viewBox="([^"]+)"/)?.[1] ?? '0 0 1000 700';
+const gid = `${id}-gold`;
+---
+
+<span class:list={['logo', `logo--${size}`, className]}>
+  <svg class="logo__mark" viewBox={vb} aria-hidden="true" focusable="false">
+    <defs>
+      <linearGradient id={gid} x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#F8DC86"></stop>
+        <stop offset="0.5" stop-color="#E8B63E"></stop>
+        <stop offset="1" stop-color="#B98620"></stop>
+      </linearGradient>
+    </defs>
+    <path fill={`url(#${gid})`} fill-rule="evenodd" d={d}></path>
+  </svg>
+  {
+    wordmark && (
+      <span class="logo__word">
+        <span class="logo__name">TEKFOUND</span>
+        <span class="logo__sub">SYSTEM</span>
+      </span>
+    )
+  }
+</span>
+
+<style>
+  .logo {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.7rem;
+    line-height: 1;
+    color: var(--fg);
+  }
+  .logo__mark {
+    height: 34px;
+    width: auto;
+    filter: drop-shadow(0 4px 14px rgba(232, 182, 62, 0.25));
+  }
+  .logo--sm .logo__mark {
+    height: 28px;
+  }
+  .logo--lg .logo__mark {
+    height: 52px;
+  }
+  .logo__word {
+    display: grid;
+    gap: 4px;
+  }
+  .logo__name {
+    font-family: var(--font-display);
+    font-stretch: 118%;
+    font-weight: 720;
+    font-size: 1.12rem;
+    letter-spacing: 0.06em;
+  }
+  .logo--lg .logo__name {
+    font-size: 1.5rem;
+  }
+  .logo__sub {
+    font-family: var(--font-mono);
+    font-size: 0.6rem;
+    letter-spacing: 0.52em;
+    color: var(--accent);
+  }
+  .logo--lg .logo__sub {
+    font-size: 0.72rem;
+  }
+</style>

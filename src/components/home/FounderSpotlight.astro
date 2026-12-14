@@ -1,0 +1,117 @@
+---
+import FounderPortrait from '../FounderPortrait.astro';
+import Icon from '../Icon.astro';
+import { FOUNDER } from '../../data/company';
+---
+
+<section class="fspot section" aria-labelledby="fspot-title">
+  <div class="container fspot__grid">
+    <div class="fspot__media" data-reveal="blur">
+      <FounderPortrait />
+      <div class="fspot__exp" aria-hidden="true">
+        <span class="fspot__expn"><span data-odometer="12+">12+</span></span>
+        <span class="mono">Years hands-on</span>
+      </div>
+    </div>
+    <div class="fspot__body">
+      <p class="eyebrow" data-reveal><span class="ref">U7</span> Founder & lead hardware engineer</p>
+      <h2 id="fspot-title" class="h2" data-split>Led by an engineer who has <em class="accent">built it, shipped it and fixed it.</em></h2>
+      <p class="lead" data-reveal>{FOUNDER.bio[0]}</p>
+      <blockquote class="fspot__quote" data-reveal>
+        <Icon name="quote" size={28} />
+        <p>{FOUNDER.philosophy}</p>
+        <footer class="mono">— {FOUNDER.name}</footer>
+      </blockquote>
+      <ul role="list" class="fspot__tags" data-reveal>
+        {FOUNDER.specializations.slice(0, 6).map((t) => <li class="chip">{t}</li>)}
+      </ul>
+      <a href="/about/#founder" class="link-arrow" data-reveal>Read the founder’s profile <Icon name="arrow" /></a>
+    </div>
+  </div>
+</section>
+
+<style>
+  .fspot {
+    background:
+      radial-gradient(ellipse 50% 60% at 20% 50%, rgba(232, 182, 62, 0.08), transparent 70%),
+      var(--ink-950);
+    border-top: 1px solid var(--line);
+  }
+  .fspot__grid {
+    display: grid;
+    gap: clamp(2.5rem, 2rem + 4vw, 6rem);
+    align-items: center;
+  }
+  @media (min-width: 960px) {
+    .fspot__grid {
+      grid-template-columns: 0.8fr 1.2fr;
+    }
+  }
+  .fspot__media {
+    position: relative;
+    max-width: 460px;
+  }
+  .fspot__exp {
+    position: absolute;
+    right: -1.25rem;
+    top: 2rem;
+    display: grid;
+    gap: 0.25rem;
+    padding: 1rem 1.2rem;
+    border-radius: 18px;
+    background: var(--gold-grad);
+    color: var(--accent-ink);
+    box-shadow: 0 20px 40px -15px rgba(232, 182, 62, 0.5);
+  }
+  .fspot__expn {
+    font-family: var(--font-display);
+    font-stretch: 120%;
+    font-weight: 750;
+    font-size: 2.6rem;
+    line-height: 1;
+  }
+  .fspot__exp .mono {
+    font-size: 0.62rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+  @media (max-width: 560px) {
+    .fspot__exp {
+      right: 0.75rem;
+    }
+  }
+  .fspot__body {
+    display: grid;
+    gap: 1.5rem;
+    justify-items: start;
+  }
+  .fspot__quote {
+    position: relative;
+    display: grid;
+    gap: 0.75rem;
+    padding: 1.5rem 1.6rem;
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--line);
+    background: var(--surface);
+  }
+  .fspot__quote :global(svg) {
+    color: var(--gold-400);
+  }
+  .fspot__quote p {
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-size: clamp(1.25rem, 1.05rem + 0.8vw, 1.6rem);
+    line-height: 1.35;
+    color: var(--fg);
+  }
+  .fspot__quote footer {
+    font-size: var(--fs-xs);
+    letter-spacing: 0.08em;
+    color: var(--gold-400);
+  }
+  .fspot__tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+</style>

@@ -1,0 +1,151 @@
+---
+import { Image } from 'astro:assets';
+import Icon from './Icon.astro';
+import type { CaseStudy } from '../data/caseStudies';
+interface Props {
+  study: CaseStudy;
+  index?: number;
+  variant?: 'default' | 'wide';
+}
+const { study, index = 0, variant = 'default' } = Astro.props;
+---
+
+<article class:list={['ccard', `ccard--${variant}`]} data-reveal style={`--d:${index * 100}`} data-cat={study.category}>
+  <a href={`/portfolio/${study.slug}/`} class="ccard__link" aria-label={`Case study: ${study.title}`}>
+    <div class:list={['ccard__media', `fit-${study.imageFit}`]}>
+      <Image src={study.image} alt={study.imageAlt} widths={[480, 720, 1000]} sizes="(min-width: 1100px) 33vw, (min-width: 700px) 50vw, 100vw" />
+      <span class="ccard__no mono">CASE {study.no}</span>
+    </div>
+    <div class="ccard__body">
+      <p class="chip chip--gold"><span class="dot"></span>{study.category}</p>
+      <h3 class="h3 ccard__title">{study.title}</h3>
+      <p class="ccard__spec mono">{study.specification}</p>
+      <dl class="ccard__hl">
+        {
+          study.highlights.map((h) => (
+            <div>
+              <dt>{h.value}</dt>
+              <dd>{h.label}</dd>
+            </div>
+          ))
+        }
+      </dl>
+      <span class="ccard__cta">Read case study <Icon name="arrow-up-right" /></span>
+    </div>
+  </a>
+</article>
+
+<style>
+  .ccard {
+    height: 100%;
+  }
+  .ccard__link {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    border-radius: var(--radius-xl);
+    border: 1px solid var(--line);
+    background: var(--surface-solid);
+    overflow: hidden;
+    transition:
+      border-color 0.4s,
+      transform 0.6s var(--ease-out),
+      box-shadow 0.6s var(--ease-out);
+  }
+  .ccard__link:hover {
+    border-color: color-mix(in srgb, var(--accent) 50%, transparent);
+    transform: translateY(-6px);
+    box-shadow: 0 30px 60px -30px rgba(0, 0, 0, 0.45);
+  }
+  .ccard__media {
+    position: relative;
+    aspect-ratio: 4 / 3.2;
+    overflow: hidden;
+    background: #0d0d10;
+  }
+  .ccard__media.fit-contain {
+    background:
+      radial-gradient(ellipse at 50% 40%, rgba(232, 182, 62, 0.12), transparent 70%),
+      #0d0d10;
+  }
+  .ccard__media :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 1s var(--ease-out);
+  }
+  .ccard__media.fit-contain :global(img) {
+    object-fit: contain;
+    padding: 6%;
+  }
+  .ccard__link:hover .ccard__media :global(img) {
+    transform: scale(1.05);
+  }
+  .ccard__no {
+    position: absolute;
+    left: 1rem;
+    top: 1rem;
+    padding: 0.35rem 0.6rem;
+    border-radius: 8px;
+    background: rgba(8, 8, 10, 0.75);
+    backdrop-filter: blur(8px);
+    color: var(--gold-400);
+    font-size: var(--fs-micro);
+    letter-spacing: 0.14em;
+  }
+  .ccard__body {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.9rem;
+    flex: 1;
+    padding: 1.5rem 1.5rem 1.6rem;
+  }
+  .ccard__title {
+    font-size: clamp(1.2rem, 1.05rem + 0.6vw, 1.5rem);
+  }
+  .ccard__spec {
+    font-size: var(--fs-xs);
+    color: var(--fg-dim);
+    line-height: 1.5;
+  }
+  .ccard__hl {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.5rem;
+    width: 100%;
+    margin-top: 0.25rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--line);
+  }
+  .ccard__hl dt {
+    font-family: var(--font-display);
+    font-stretch: 112%;
+    font-weight: 650;
+    font-size: 1.15rem;
+    color: var(--fg);
+  }
+  .ccard__hl dd {
+    margin: 0;
+    font-size: 0.72rem;
+    color: var(--fg-mute);
+    line-height: 1.35;
+  }
+  .ccard__cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin-top: auto;
+    padding-top: 0.5rem;
+    font-weight: 600;
+    color: var(--accent);
+  }
+  .ccard__cta :global(svg) {
+    width: 18px;
+    height: 18px;
+    transition: transform 0.4s var(--ease-out);
+  }
+  .ccard__link:hover .ccard__cta :global(svg) {
+    transform: translate(3px, -3px);
+  }
+</style>

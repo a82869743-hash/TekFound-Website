@@ -1,0 +1,192 @@
+---
+/** Numbered service rows (reference: "Aero Noir" numbered list) with an expanding detail panel. */
+import Icon from '../Icon.astro';
+import SectionHead from '../SectionHead.astro';
+import { SERVICES } from '../../data/services';
+---
+
+<section class="svx section" aria-labelledby="svx-title">
+  <div class="container">
+    <SectionHead
+      refCode="U2"
+      label="What we engineer"
+      title="Six disciplines."
+      accent="One accountable partner."
+      id="svx-title"
+      align="split"
+      lead="From the first schematic to the last burn-in report — design, prototyping, validation, lifecycle support, production and component-level repair under one roof."
+    />
+
+    <div class="svx__list" role="list">
+      {
+        SERVICES.map((s, i) => (
+          <details class="svx__row" name="services" open={i === 0} role="listitem" data-reveal style={`--d:${i * 60}`}>
+            <summary class="svx__sum">
+              <span class="svx__no mono">{String(i + 1).padStart(2, '0')}</span>
+              <span class="svx__title">{s.title}</span>
+              <span class="svx__code mono">{s.code}</span>
+              <span class="svx__toggle" aria-hidden="true">
+                <Icon name="plus" />
+              </span>
+            </summary>
+            <div class="svx__body">
+              <div class="svx__intro">
+                <span class="icon-badge"><Icon name={s.icon} /></span>
+                <p>{s.summary}</p>
+                <a href={`/services/#${s.id}`} class="link-arrow">Service details <Icon name="arrow" /></a>
+              </div>
+              <ul role="list" class="svx__items">
+                {s.items.map((it) => (
+                  <li>
+                    <Icon name="check" size={18} />
+                    <span>
+                      <strong>{it.title}</strong>
+                      {it.text}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </details>
+        ))
+      }
+    </div>
+  </div>
+</section>
+
+<style>
+  .svx {
+    background: var(--ink-900);
+  }
+  .svx__list {
+    border-top: 1px solid var(--line-2);
+  }
+  .svx__row {
+    border-bottom: 1px solid var(--line-2);
+    transition: background-color 0.4s;
+  }
+  .svx__row[open] {
+    background: linear-gradient(90deg, rgba(232, 182, 62, 0.06), transparent 70%);
+  }
+  .svx__sum {
+    display: grid;
+    grid-template-columns: 3rem 1fr auto auto;
+    align-items: center;
+    gap: 1rem;
+    padding: clamp(1.3rem, 1rem + 1vw, 2rem) 0.5rem;
+    cursor: pointer;
+    list-style: none;
+  }
+  .svx__sum::-webkit-details-marker {
+    display: none;
+  }
+  .svx__no {
+    font-size: var(--fs-xs);
+    color: var(--gold-400);
+  }
+  .svx__title {
+    font-family: var(--font-display);
+    font-stretch: 112%;
+    font-weight: 600;
+    font-size: clamp(1.2rem, 0.9rem + 1.5vw, 2.2rem);
+    letter-spacing: -0.025em;
+    line-height: 1.1;
+    transition:
+      color 0.3s,
+      transform 0.5s var(--ease-out);
+  }
+  .svx__sum:hover .svx__title {
+    color: var(--gold-300);
+    transform: translateX(6px);
+  }
+  .svx__code {
+    font-size: var(--fs-micro);
+    color: var(--fg-mute);
+    padding: 0.3rem 0.55rem;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+  }
+  @media (max-width: 640px) {
+    .svx__code {
+      display: none;
+    }
+    .svx__sum {
+      grid-template-columns: 2.2rem 1fr auto;
+    }
+  }
+  .svx__toggle {
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    border: 1px solid var(--line-2);
+    transition:
+      transform 0.5s var(--ease-out),
+      background-color 0.3s,
+      border-color 0.3s;
+  }
+  .svx__row[open] .svx__toggle {
+    transform: rotate(45deg);
+    background: var(--gold-400);
+    border-color: var(--gold-400);
+    color: var(--ink-900);
+  }
+  .svx__body {
+    display: grid;
+    gap: 2rem;
+    padding: 0 0.5rem 2.25rem 3.5rem;
+  }
+  @media (max-width: 640px) {
+    .svx__body {
+      padding-left: 0.5rem;
+    }
+  }
+  @media (min-width: 960px) {
+    .svx__body {
+      grid-template-columns: 0.9fr 1.1fr;
+      gap: 4rem;
+    }
+  }
+  .svx__row[open] .svx__body {
+    animation: svxIn 0.7s var(--ease-out);
+  }
+  @keyframes svxIn {
+    from {
+      opacity: 0;
+      transform: translateY(-8px);
+    }
+  }
+  .svx__intro {
+    display: grid;
+    gap: 1.1rem;
+    justify-items: start;
+    color: var(--fg-dim);
+    font-size: 1.05rem;
+  }
+  .svx__items {
+    display: grid;
+    gap: 1rem;
+  }
+  .svx__items li {
+    display: flex;
+    gap: 0.85rem;
+    padding: 1rem 1.1rem;
+    border-radius: var(--radius);
+    border: 1px solid var(--line);
+    background: var(--surface);
+    font-size: 0.95rem;
+    color: var(--fg-dim);
+  }
+  .svx__items li :global(svg) {
+    flex: none;
+    margin-top: 3px;
+    color: var(--gold-400);
+  }
+  .svx__items strong {
+    display: block;
+    color: var(--fg);
+    font-weight: 600;
+    margin-bottom: 0.15rem;
+  }
+</style>

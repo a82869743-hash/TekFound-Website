@@ -1,0 +1,367 @@
+---
+/**
+ * Exploded 6-layer PCB stack (CSS 3D). The top layer is the real render of the
+ * Tekfound STM32 master controller; inner copper layers are drawn procedurally.
+ * Driven by --e (explode amount 0..1), --mx / --my (pointer tilt) from the parent.
+ */
+import { Image } from 'astro:assets';
+import board from '../assets/images/work/stm32-board-cutout.png';
+
+const W = 904;
+const H = 1055;
+
+function rng(a: number) {
+  return () => {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function traces(seed: number, n: number) {
+  const r = rng(seed);
+  const p = 24;
+  const out: { d: string; vias: [number, number][] }[] = [];
+  for (let i = 0; i < n; i++) {
+    let x = Math.round((70 + r() * (W - 140)) / p) * p;
+    let y = Math.round((70 + r() * (H - 140)) / p) * p;
+    const pts: [number, number][] = [[x, y]];
+    const segs = 2 + Math.floor(r() * 3);
+    for (let s = 0; s < segs; s++) {
+      const horizontal = s % 2 === 0;
+      const len = Math.round((60 + r() * 240) / p) * p * (r() > 0.5 ? 1 : -1);
+      if (horizontal) x = Math.min(W - 50, Math.max(50, x + len));
+      else y = Math.min(H - 50, Math.max(50, y + len));
+      pts.push([x, y]);
+      if (r() > 0.45) {
+        const dg = Math.round((24 + r() * 72) / p) * p;
+        x = Math.min(W - 50, Math.max(50, x + dg * (r() > 0.5 ? 1 : -1)));
+        y = Math.min(H - 50, Math.max(50, y + dg * (r() > 0.5 ? 1 : -1)));
+        pts.push([x, y]);
+      }
+    }
+    out.push({ d: 'M' + pts.map((q) => q.join(' ')).join(' L'), vias: [pts[0], pts[pts.length - 1]] });
+  }
+  return out;
+}
+
+const l3 = traces(11, 34);
+const l6 = traces(23, 26);
+const viaGrid: [number, number][] = [];
+{
+  const r = rng(5);
+  for (let i = 0; i < 90; i++) viaGrid.push([60 + r() * (W - 120), 60 + r() * (H - 120)]);
+}
+
+const LAYERS = [
+  { k: 5, id: 'L1', name: 'Top signal + components', note: 'STM32 · MOV / TVS / PPTC' },
+  { k: 4, id: 'L2', name: 'Ground reference plane', note: 'Low-impedance return path' },
+  { k: 3, id: 'L3', name: 'Inner signal', note: 'Controlled routing' },
+  { k: 2, id: 'L4', name: 'Power plane', note: 'Multi-rail distribution' },
+  { k: 1, id: 'L5', name: 'Ground reference plane', note: 'EMC shielding' },
+  { k: 0, id: 'L6', name: 'Bottom signal', note: 'I/O fan-out' },
+];
+---
+
+<div class="pcb" style={`--ar:${W}/${H}`} aria-hidden="true">
+  <div class="pcb__rig">
+    <!-- L6 bottom signal -->
+    <div class="pcb__layer" style="--k:0">
+      <svg viewBox={`0 0 ${W} ${H}`} class="pcb__svg">
+        <rect x="4" y="4" width={W - 8} height={H - 8} rx="38" class="pl-base"></rect>
+        {l6.map((t) => <path d={t.d} class="pl-trace" />)}
+        {l6.map((t) => t.vias.map((v) => <circle cx={v[0]} cy={v[1]} r="9" class="pl-via" />))}
+        <text x="60" y={H - 60} class="pl-silk">TEKFOUND · L6 · BOTTOM</text>
+      </svg>
+      <i class="pcb__anchor"></i>
+    </div>
+    <!-- L5 GND -->
+    <div class="pcb__layer" style="--k:1">
+      <svg viewBox={`0 0 ${W} ${H}`} class="pcb__svg">
+        <defs>
+          <pattern id="hatch5" width="22" height="22" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+            <line x1="0" y1="0" x2="0" y2="22" class="pl-hatch"></line>
+          </pattern>
+        </defs>
+        <rect x="4" y="4" width={W - 8} height={H - 8} rx="38" class="pl-pour"></rect>
+        <rect x="30" y="30" width={W - 60} height={H - 60} rx="24" fill="url(#hatch5)"></rect>
+        {viaGrid.map((v) => <circle cx={v[0]} cy={v[1]} r="11" class="pl-antipad" />)}
+        <text x="60" y="90" class="pl-silk">GND</text>
+      </svg>
+      <i class="pcb__anchor"></i>
+    </div>
+    <!-- L4 power -->
+    <div class="pcb__layer" style="--k:2">
+      <svg viewBox={`0 0 ${W} ${H}`} class="pcb__svg">
+        <rect x="4" y="4" width={W - 8} height={H - 8} rx="38" class="pl-base"></rect>
+        <path d={`M40 40 H${W * 0.55} V${H * 0.42} H40 Z`} class="pl-split a"></path>
+        <path d={`M${W * 0.58} 40 H${W - 40} V${H * 0.6} H${W * 0.58} Z`} class="pl-split b"></path>
+        <path d={`M40 ${H * 0.45} H${W * 0.55} V${H - 40} H40 Z`} class="pl-split c"></path>
+        <path d={`M${W * 0.58} ${H * 0.63} H${W - 40} V${H - 40} H${W * 0.58} Z`} class="pl-split d"></path>
+        <text x="80" y="140" class="pl-net">+12V</text>
+        <text x={W * 0.62} y="140" class="pl-net">+5V</text>
+        <text x="80" y={H * 0.53} class="pl-net">+3V3</text>
+        <text x={W * 0.62} y={H * 0.72} class="pl-net">VBAT</text>
+      </svg>
+      <i class="pcb__anchor"></i>
+    </div>
+    <!-- L3 inner signal -->
+    <div class="pcb__layer" style="--k:3">
+      <svg viewBox={`0 0 ${W} ${H}`} class="pcb__svg">
+        <rect x="4" y="4" width={W - 8} height={H - 8} rx="38" class="pl-base"></rect>
+        {l3.map((t) => <path d={t.d} class="pl-trace" />)}
+        {l3.map((t) => t.vias.map((v) => <circle cx={v[0]} cy={v[1]} r="9" class="pl-via" />))}
+      </svg>
+      <i class="pcb__anchor"></i>
+    </div>
+    <!-- L2 GND -->
+    <div class="pcb__layer" style="--k:4">
+      <svg viewBox={`0 0 ${W} ${H}`} class="pcb__svg">
+        <rect x="4" y="4" width={W - 8} height={H - 8} rx="38" class="pl-pour"></rect>
+        {viaGrid.map((v, i) => i % 2 === 0 && <circle cx={v[0]} cy={v[1]} r="11" class="pl-antipad" />)}
+        <text x="60" y="90" class="pl-silk">GND</text>
+      </svg>
+      <i class="pcb__anchor"></i>
+    </div>
+    <!-- L1 top: real board render -->
+    <div class="pcb__layer pcb__layer--top" style="--k:5">
+      <Image src={board} alt="" widths={[480, 760, 1000]} sizes="(min-width: 1024px) 520px, 80vw" class="pcb__img" loading="eager" fetchpriority="high" />
+      <i class="pcb__anchor"></i>
+    </div>
+    <div class="pcb__shadow"></div>
+  </div>
+  <ol class="pcb__legend" role="list">
+    {
+      LAYERS.map((l) => (
+        <li class="pcb__label" data-k={l.k}>
+          <b>{l.id}</b> {l.name}
+          <i>{l.note}</i>
+        </li>
+      ))
+    }
+  </ol>
+</div>
+
+<script>
+  // Position the 2D legend next to each layer's projected corner (labels never get occluded).
+  const roots = document.querySelectorAll<HTMLElement>('.pcb');
+  roots.forEach((root) => {
+    const anchors = Array.from(root.querySelectorAll<HTMLElement>('.pcb__layer .pcb__anchor'));
+    const layers = Array.from(root.querySelectorAll<HTMLElement>('.pcb__layer'));
+    const labels = Array.from(root.querySelectorAll<HTMLElement>('.pcb__label'));
+    let raf = 0;
+    let visible = false;
+    const place = () => {
+      const base = root.getBoundingClientRect();
+      const sx = base.width / root.offsetWidth || 1;
+      labels.forEach((label) => {
+        const k = Number(label.dataset.k);
+        const layer = layers.find((l) => l.style.getPropertyValue('--k').trim() === String(k));
+        const a = layer?.querySelector('.pcb__anchor')?.getBoundingClientRect();
+        if (!a) return;
+        const x = (a.left - base.left) / sx;
+        const y = (a.top - base.top) / sx;
+        label.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
+      });
+      if (visible) raf = requestAnimationFrame(place);
+    };
+    new IntersectionObserver(([e]) => {
+      visible = e.isIntersecting;
+      cancelAnimationFrame(raf);
+      if (visible) raf = requestAnimationFrame(place);
+    }).observe(root);
+    void anchors;
+  });
+</script>
+
+<style>
+  .pcb {
+    --w: min(42vw, 500px);
+    --gap: clamp(34px, 5.4vw, 74px);
+    /* explode amount is provided by the parent scene via --explode */
+    --e: var(--explode, 0);
+    width: var(--w);
+    aspect-ratio: var(--ar);
+    perspective: 2400px;
+    perspective-origin: 50% 30%;
+  }
+  .pcb__rig {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    transform-style: preserve-3d;
+    transform: rotateX(calc(54deg - var(--my, 0) * 10deg)) rotateZ(calc(-36deg + var(--mx, 0) * 12deg))
+      translateZ(calc(var(--e) * var(--gap) * -2.2));
+    transition: transform 0.6s var(--ease-out);
+  }
+  .pcb__layer {
+    position: absolute;
+    inset: 0;
+    transform-style: preserve-3d;
+    transform: translateZ(calc(var(--k) * 5px + var(--e) * var(--gap) * var(--k)));
+    transition: transform 0.25s linear;
+    will-change: transform;
+  }
+  .pcb__svg {
+    width: 100%;
+    height: 100%;
+    border-radius: 4%;
+    overflow: visible;
+    filter: drop-shadow(0 0 0.5px rgba(232, 182, 62, 0.6));
+  }
+  .pcb__img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    filter: drop-shadow(0 30px 30px rgba(0, 0, 0, 0.45));
+  }
+  .pcb__shadow {
+    position: absolute;
+    inset: 6%;
+    border-radius: 6%;
+    background: rgba(0, 0, 0, 0.65);
+    filter: blur(30px);
+    transform: translateZ(-30px);
+  }
+  :global(.pl-base) {
+    fill: rgba(16, 15, 12, 0.72);
+    stroke: rgba(232, 182, 62, 0.55);
+    stroke-width: 3;
+  }
+  :global(.pl-pour) {
+    fill: rgba(232, 182, 62, 0.2);
+    stroke: rgba(243, 217, 139, 0.75);
+    stroke-width: 3;
+  }
+  :global(.pl-hatch) {
+    stroke: rgba(232, 182, 62, 0.18);
+    stroke-width: 3;
+  }
+  :global(.pl-antipad) {
+    fill: rgba(10, 10, 10, 0.85);
+    stroke: rgba(243, 217, 139, 0.6);
+    stroke-width: 2;
+  }
+  :global(.pl-trace) {
+    fill: none;
+    stroke: rgba(243, 205, 102, 0.85);
+    stroke-width: 6;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+  :global(.pl-via) {
+    fill: #0e0d0a;
+    stroke: #f3d98b;
+    stroke-width: 4;
+  }
+  :global(.pl-split) {
+    stroke: rgba(243, 217, 139, 0.7);
+    stroke-width: 3;
+  }
+  :global(.pl-split.a) {
+    fill: rgba(232, 182, 62, 0.3);
+  }
+  :global(.pl-split.b) {
+    fill: rgba(232, 182, 62, 0.18);
+  }
+  :global(.pl-split.c) {
+    fill: rgba(232, 182, 62, 0.24);
+  }
+  :global(.pl-split.d) {
+    fill: rgba(232, 182, 62, 0.12);
+  }
+  :global(.pl-silk),
+  :global(.pl-net) {
+    font-family: var(--font-mono);
+    fill: rgba(255, 244, 207, 0.85);
+    font-size: 30px;
+    letter-spacing: 4px;
+  }
+  :global(.pl-net) {
+    font-size: 46px;
+    font-weight: 600;
+  }
+
+  .pcb {
+    position: relative;
+  }
+  .pcb__anchor {
+    position: absolute;
+    left: 99%;
+    top: 97%;
+    width: 1px;
+    height: 1px;
+  }
+  .pcb__legend {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    pointer-events: none;
+  }
+  .pcb__label {
+    position: absolute;
+    left: 0;
+    top: 0;
+    display: grid;
+    gap: 1px;
+    padding: 0.3rem 0.65rem 0.35rem 3.1rem;
+    white-space: nowrap;
+    font-size: 13px;
+    font-weight: 560;
+    line-height: 1.25;
+    color: #f1ede4;
+    opacity: clamp(0, (var(--e) - 0.6) * 3.2, 1);
+    translate: 0 -50%;
+    will-change: transform;
+  }
+  .pcb__label::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 50%;
+    width: 2.6rem;
+    height: 1px;
+    background: linear-gradient(90deg, var(--gold-300), rgba(232, 182, 62, 0.35));
+  }
+  .pcb__label::after {
+    content: '';
+    position: absolute;
+    left: -4px;
+    top: calc(50% - 4px);
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--ink-900);
+    border: 2px solid var(--gold-300);
+    box-shadow: 0 0 10px rgba(243, 217, 139, 0.7);
+  }
+  .pcb__label b {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--gold-400);
+    letter-spacing: 0.1em;
+    font-weight: 600;
+    margin-right: 0.35rem;
+  }
+  .pcb__label i {
+    font-style: normal;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    letter-spacing: 0.04em;
+    color: #a8a294;
+    font-weight: 400;
+  }
+  @media (max-width: 760px) {
+    .pcb {
+      --w: min(62vw, 330px);
+      --gap: 30px;
+    }
+    .pcb__legend {
+      display: none;
+    }
+  }
+</style>

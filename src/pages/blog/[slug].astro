@@ -1,0 +1,479 @@
+---
+import { Image, getImage } from 'astro:assets';
+import { render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import BlogCard from '../../components/BlogCard.astro';
+import Icon from '../../components/Icon.astro';
+import FounderPortrait from '../../components/FounderPortrait.astro';
+import { getPosts, formatDate, readingTime, type Post } from '../../lib/blog';
+import { articleSchema } from '../../lib/schema';
+import { FOUNDER } from '../../data/company';
+import { SITE, whatsappLink } from '../../config/site';
+
+export async function getStaticPaths() {
+  const posts = await getPosts();
+  return posts.map((post) => ({ params: { slug: post.id }, props: { post, all: posts } }));
+}
+
+interface Props {
+  post: Post;
+  all: Post[];
+}
+const { post, all } = Astro.props;
+const { Content, headings } = await render(post);
+const d = post.data;
+const path = `/blog/${post.id}/`;
+const url = new URL(path, SITE.url).href;
+const toc = headings.filter((h) => h.depth === 2);
+const mins = readingTime(post.body);
+const og = await getImage({ src: d.cover, width: 1200, format: 'jpg' });
+
+const score = (p: Post) =>
+  (p.data.category === d.category ? 3 : 0) + p.data.tags.filter((t) => d.tags.includes(t)).length;
+const related = all
+  .filter((p) => p.id !== post.id)
+  .sort((a, b) => score(b) - score(a) || b.data.pubDate.valueOf() - a.data.pubDate.valueOf())
+  .slice(0, 3);
+
+const crumbs = [
+  { name: 'Home', path: '/' },
+  { name: 'Blog', path: '/blog/' },
+  { name: d.title, path },
+];
+const share = [
+  { label: 'LinkedIn', icon: 'linkedin', href: `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(url)}` },
+  { label: 'WhatsApp', icon: 'whatsapp', href: `https://wa.me/?text=${encodeURIComponent(`${d.title} — ${url}`)}` },
+  { label: 'Email', icon: 'mail', href: `mailto:?subject=${encodeURIComponent(d.title)}&body=${encodeURIComponent(url)}` },
+];
+---
+
+<BaseLayout
+  title={`${d.title} | Tekfound System`}
+  description={d.description}
+  keywords={d.keywords}
+  image={d.cover}
+  imageAlt={d.coverAlt}
+  type="article"
+  publishedTime={d.pubDate.toISOString()}
+  modifiedTime={(d.updatedDate ?? d.pubDate).toISOString()}
+  crumbs={crumbs}
+  jsonLd={[
+    articleSchema({
+      title: d.title,
+      description: d.description,
+      path,
+      image: new URL(og.src, SITE.url).href,
+      published: d.pubDate,
+      updated: d.updatedDate,
+      keywords: d.keywords,
+    }),
+  ]}
+>
+  <div class="read-progress" aria-hidden="true" id="read-progress"><span></span></div>
+
+  <header class="post-hero">
+    <div class="container container--narrow post-hero__inner">
+      <Breadcrumbs items={crumbs} />
+      <p class="post-hero__meta mono">
+        <span class="chip chip--gold">{d.category}</span>
+        <time datetime={d.pubDate.toISOString()}>{formatDate(d.pubDate)}</time>
+        <span>·</span>
+        <span>{mins} min read</span>
+      </p>
+      <h1 class="post-hero__title" data-split>{d.title}</h1>
+      <p class="lead" data-reveal style="--d:200">{d.description}</p>
+      <div class="post-hero__by" data-reveal style="--d:300">
+        <span class="post-hero__avatar" aria-hidden="true">JR</span>
+        <span>
+          <strong>{FOUNDER.name}</strong>
+          <span class="muted small">{FOUNDER.role}</span>
+        </span>
+      </div>
+    </div>
+    <figure class="container post-hero__cover" data-reveal="blur">
+      <Image src={d.cover} alt={d.coverAlt} widths={[700, 1100, 1500]} sizes="(min-width: 1200px) 1180px, 94vw" loading="eager" fetchpriority="high" />
+    </figure>
+  </header>
+
+  <div class="section section--flush-top post">
+    <div class="container post__grid">
+      <aside class="post__aside">
+        {
+          toc.length > 1 && (
+            <nav class="toc" aria-label="On this page">
+              <p class="mono xs toc__title">On this page</p>
+              <ol>
+                {toc.map((h) => (
+                  <li>
+                    <a href={`#${h.slug}`} data-toc={h.slug}>
+                      {h.text}
+                    </a>
+                  </li>
+                ))}
+              </ol>
+            </nav>
+          )
+        }
+        <div class="share">
+          <p class="mono xs">Share</p>
+          <ul>
+            {
+              share.map((s) => (
+                <li>
+                  <a href={s.href} target="_blank" rel="noopener" aria-label={`Share on ${s.label}`}>
+                    <Icon name={s.icon} />
+                  </a>
+                </li>
+              ))
+            }
+            <li>
+              <button type="button" data-copy={url} aria-label="Copy link"><Icon name="external" /></button>
+            </li>
+          </ul>
+        </div>
+      </aside>
+
+      <article class="post__body">
+        <div class="prose">
+          <Content />
+        </div>
+
+        {
+          d.tags.length > 0 && (
+            <ul class="cluster post__tags" aria-label="Tags">
+              {d.tags.map((t) => (
+                <li class="chip">#{t}</li>
+              ))}
+            </ul>
+          )
+        }
+
+        <aside class="author" aria-label="About the author">
+          <FounderPortrait class="author__img" />
+          <div>
+            <p class="mono xs author__label">Written by</p>
+            <p class="h4">{FOUNDER.honorific} {FOUNDER.name}</p>
+            <p class="muted small">{FOUNDER.role}, {SITE.name}. {FOUNDER.experience} years across electronics hardware design, production operations and industrial troubleshooting.</p>
+            <a href="/about/#founder" class="link-arrow">About the founder <Icon name="arrow" /></a>
+          </div>
+        </aside>
+
+        <div class="post-cta">
+          <div>
+            <p class="h4">Working on a similar problem?</p>
+            <p class="muted small">Talk to the engineers who wrote this. Share your requirement under NDA.</p>
+          </div>
+          <div class="post-cta__btns">
+            <a href="/contact/" class="btn btn--primary btn--sm">Contact us <Icon name="arrow" /></a>
+            <a href={whatsappLink(`Hello Tekfound System, I read "${d.title}" and would like to discuss a requirement.`)} class="btn btn--ghost btn--sm" target="_blank" rel="noopener"><Icon name="whatsapp" /> WhatsApp</a>
+          </div>
+        </div>
+      </article>
+    </div>
+  </div>
+
+  <section class="section theme-paper" aria-labelledby="related-title">
+    <div class="container">
+      <div class="related__head">
+        <h2 class="h2" id="related-title">Keep <em class="accent">reading.</em></h2>
+        <a href="/blog/" class="link-arrow">All articles <Icon name="arrow" /></a>
+      </div>
+      <div class="related">
+        {related.map((p, i) => <BlogCard post={p} index={i} />)}
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<script>
+  // Copy link button
+  document.querySelectorAll<HTMLButtonElement>('[data-copy]').forEach((b) =>
+    b.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(b.dataset.copy!);
+        b.classList.add('is-copied');
+        b.setAttribute('aria-label', 'Link copied');
+        setTimeout(() => b.classList.remove('is-copied'), 1800);
+      } catch {
+        /* clipboard unavailable */
+      }
+    }),
+  );
+  // Active heading in the table of contents
+  const links = Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-toc]'));
+  if (links.length && 'IntersectionObserver' in window) {
+    const io = new IntersectionObserver(
+      (entries) =>
+        entries.forEach((e) => {
+          if (!e.isIntersecting) return;
+          links.forEach((a) => a.toggleAttribute('aria-current', a.dataset.toc === e.target.id));
+        }),
+      { rootMargin: '-20% 0px -70% 0px' },
+    );
+    links.forEach((a) => {
+      const h = document.getElementById(a.dataset.toc!);
+      if (h) io.observe(h);
+    });
+  }
+  // Reading progress: measure against the article body rather than the whole page
+  const bar = document.getElementById('read-progress');
+  const body = document.querySelector<HTMLElement>('.post__body');
+  if (bar && body) {
+    const upd = () => {
+      const r = body.getBoundingClientRect();
+      const p = Math.min(1, Math.max(0, -r.top / Math.max(1, r.height - innerHeight * 0.6)));
+      bar.style.setProperty('--rp', p.toFixed(4));
+    };
+    addEventListener('scroll', upd, { passive: true });
+    upd();
+  }
+</script>
+
+<style>
+  .read-progress {
+    position: fixed;
+    inset: 0 0 auto 0;
+    height: 3px;
+    z-index: 60;
+    pointer-events: none;
+  }
+  .read-progress span {
+    display: block;
+    height: 100%;
+    background: var(--gold-grad);
+    transform-origin: left;
+    transform: scaleX(var(--rp, 0));
+  }
+
+  .post-hero {
+    padding-top: calc(var(--top-offset) + clamp(2.5rem, 2rem + 3vw, 4.5rem));
+    background: radial-gradient(ellipse 60% 50% at 50% 0%, rgba(232, 182, 62, 0.08), transparent 70%);
+  }
+  .post-hero__inner {
+    display: grid;
+    gap: 1.4rem;
+    justify-items: start;
+  }
+  .post-hero__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+    font-size: var(--fs-xs);
+    color: var(--fg-dim);
+  }
+  .post-hero__title {
+    font-family: var(--font-display);
+    font-stretch: 112%;
+    font-weight: 700;
+    font-size: clamp(2.1rem, 1.3rem + 3vw, 4rem);
+    line-height: 1.04;
+    letter-spacing: -0.02em;
+  }
+  .post-hero__by {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+  }
+  .post-hero__by > span:last-child {
+    display: grid;
+  }
+  .post-hero__avatar {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 50%;
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-size: 1.15rem;
+    color: #1a1407;
+    background: var(--gold-grad);
+  }
+  .post-hero__cover {
+    margin-top: clamp(2.5rem, 4vw, 3.5rem);
+    margin-bottom: clamp(3rem, 5vw, 4.5rem);
+  }
+  .post-hero__cover :global(img) {
+    width: 100%;
+    aspect-ratio: 21 / 9;
+    object-fit: cover;
+    border-radius: 1.5rem;
+    border: 1px solid var(--line);
+  }
+
+  .post__grid {
+    display: grid;
+    gap: 2.5rem;
+  }
+  @media (min-width: 1100px) {
+    .post__grid {
+      grid-template-columns: 15rem minmax(0, 1fr);
+      gap: clamp(3rem, 6vw, 6rem);
+    }
+    .post__aside {
+      position: sticky;
+      top: calc(var(--top-offset) + 2rem);
+      align-self: start;
+    }
+  }
+  .post__aside {
+    display: grid;
+    gap: 2rem;
+    align-content: start;
+  }
+  @media (max-width: 1099px) {
+    .toc {
+      display: none;
+    }
+  }
+  .toc__title,
+  .share > p {
+    color: var(--fg-dim);
+    margin-bottom: 0.75rem;
+  }
+  .toc ol {
+    display: grid;
+    border-left: 1px solid var(--line);
+  }
+  .toc a {
+    display: block;
+    padding: 0.45rem 0 0.45rem 1rem;
+    margin-left: -1px;
+    border-left: 2px solid transparent;
+    font-size: var(--fs-sm);
+    line-height: 1.35;
+    color: var(--fg-dim);
+    transition: color 0.25s, border-color 0.25s;
+  }
+  .toc a:hover {
+    color: var(--fg);
+  }
+  .toc a[aria-current] {
+    color: var(--fg);
+    border-left-color: var(--accent);
+  }
+  .share ul {
+    display: flex;
+    gap: 0.5rem;
+  }
+  .share a,
+  .share button {
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 50%;
+    border: 1px solid var(--line);
+    color: var(--fg-dim);
+    transition: color 0.25s, border-color 0.25s;
+  }
+  .share a:hover,
+  .share button:hover,
+  .share button:global(.is-copied) {
+    color: var(--accent);
+    border-color: var(--accent);
+  }
+  .share :global(svg) {
+    width: 1.05rem;
+    height: 1.05rem;
+  }
+
+  .post__body {
+    min-width: 0;
+    max-width: 46rem;
+  }
+  .post__body .prose {
+    max-width: none;
+  }
+  .post__body .prose :global(table) {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.95rem;
+    display: block;
+    overflow-x: auto;
+  }
+  .post__body .prose :global(th),
+  .post__body .prose :global(td) {
+    padding: 0.7rem 0.9rem;
+    border-bottom: 1px solid var(--line);
+    text-align: left;
+    vertical-align: top;
+  }
+  .post__body .prose :global(th) {
+    font-family: var(--font-mono);
+    font-size: var(--fs-xs);
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--accent);
+    border-bottom-color: var(--line-2, var(--line));
+  }
+  .post__tags {
+    margin-top: 3rem;
+  }
+  .author {
+    display: grid;
+    grid-template-columns: 5.5rem 1fr;
+    gap: 1.25rem;
+    align-items: start;
+    margin-top: 2.5rem;
+    padding: 1.5rem;
+    border: 1px solid var(--line);
+    border-radius: 1.25rem;
+    background: var(--surface);
+  }
+  .author > div {
+    display: grid;
+    gap: 0.4rem;
+    justify-items: start;
+  }
+  .author__label {
+    color: var(--accent);
+  }
+  .author :global(.author__img) {
+    width: 5.5rem;
+  }
+  .author :global(.author__img figcaption),
+  .author :global(.portrait__note) {
+    display: none;
+  }
+  .author :global(.author__img) {
+    border-radius: 1rem;
+  }
+  .post-cta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.25rem;
+    margin-top: 1.25rem;
+    padding: 1.5rem;
+    border-radius: 1.25rem;
+    border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+    background: radial-gradient(ellipse 80% 120% at 0% 0%, rgba(232, 182, 62, 0.1), transparent 70%);
+  }
+  .post-cta__btns {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .related__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 2.5rem;
+  }
+  .related {
+    display: grid;
+    gap: 1.25rem;
+  }
+  @media (min-width: 760px) {
+    .related {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+</style>

@@ -1,0 +1,90 @@
+---
+import Breadcrumbs from './Breadcrumbs.astro';
+import TraceArt from './TraceArt.astro';
+interface Props {
+  refCode: string;
+  label: string;
+  title: string;
+  accent?: string;
+  lead?: string;
+  crumbs: { name: string; path: string }[];
+  seed?: number;
+  compact?: boolean;
+}
+const { refCode, label, title, accent, lead, crumbs, seed = 3, compact = false } = Astro.props;
+const hasAside = Astro.slots.has('aside');
+---
+
+<section class:list={['phero', compact && 'phero--compact', hasAside && 'phero--split']}>
+  <div class="phero__bg bg-grid bg-grid--fade" aria-hidden="true"></div>
+  <TraceArt seed={seed} count={12} opacity={0.75} />
+  <div class="phero__glow" aria-hidden="true"></div>
+  <div class="container phero__inner">
+    <div class="phero__main">
+      <Breadcrumbs items={crumbs} />
+      <p class="eyebrow" data-reveal><span class="ref">{refCode}</span> {label}</p>
+      <h1 class="phero__title" data-split>
+        {title}{accent && ' '}{accent && <em class="accent">{accent}</em>}
+      </h1>
+      {lead && <p class="lead" data-reveal style="--d:200">{lead}</p>}
+      {Astro.slots.has('actions') && <div class="phero__actions" data-reveal style="--d:300"><slot name="actions" /></div>}
+    </div>
+    {hasAside && <div class="phero__aside" data-reveal="blur" style="--d:250"><slot name="aside" /></div>}
+  </div>
+</section>
+
+<style>
+  .phero {
+    position: relative;
+    overflow: hidden;
+    padding-top: calc(var(--top-offset) + clamp(3rem, 2rem + 5vw, 7rem));
+    padding-bottom: clamp(4rem, 3rem + 5vw, 7.5rem);
+    border-bottom: 1px solid var(--line);
+    background: radial-gradient(ellipse 80% 70% at 85% 0%, rgba(232, 182, 62, 0.1), transparent 60%), var(--ink-900);
+  }
+  .phero--compact {
+    padding-bottom: clamp(3rem, 2rem + 3vw, 5rem);
+  }
+  .phero__bg {
+    position: absolute;
+    inset: 0;
+    opacity: 0.6;
+  }
+  .phero__glow {
+    position: absolute;
+    right: -10%;
+    top: -20%;
+    width: 50vw;
+    height: 50vw;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(232, 182, 62, 0.12), transparent);
+    pointer-events: none;
+  }
+  .phero__inner {
+    position: relative;
+    display: grid;
+    gap: 3rem;
+    align-items: end;
+  }
+  @media (min-width: 1024px) {
+    .phero--split .phero__inner {
+      grid-template-columns: 1.35fr 0.65fr;
+    }
+  }
+  .phero__main {
+    display: grid;
+    gap: 1.5rem;
+    justify-items: start;
+  }
+  .phero__title {
+    font-size: var(--fs-h1);
+    max-width: 18ch;
+    line-height: 1;
+  }
+  .phero__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 0.5rem;
+  }
+</style>

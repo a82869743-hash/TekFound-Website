@@ -1,0 +1,684 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHero from '../components/PageHero.astro';
+import Icon from '../components/Icon.astro';
+import Faq from '../components/Faq.astro';
+import { SITE, whatsappLink, fullAddress } from '../config/site';
+import { INQUIRY_OPTIONS } from '../data/services';
+import { FAQS } from '../data/company';
+import { faqSchema } from '../lib/schema';
+
+const crumbs = [
+  { name: 'Home', path: '/' },
+  { name: 'Contact', path: '/contact/' },
+];
+/** Short keys usable in links: /contact/?inquiry=repair */
+const KEYS = ['design', 'layout', 'reverse', 'pilot', 'mass', 'repair', 'other'];
+const faqs = [FAQS[7], FAQS[0], FAQS[3], FAQS[5]];
+const contactPage = {
+  '@context': 'https://schema.org',
+  '@type': 'ContactPage',
+  name: 'Contact Tekfound System',
+  url: `${SITE.url}/contact/`,
+  about: { '@id': `${SITE.url}/#organization` },
+};
+---
+
+<BaseLayout
+  title="Contact Tekfound System — Hardware Design & PCB Repair, Makarpura GIDC, Vadodara"
+  description="Contact Tekfound System at 306 Sahajanand Arcade, Makarpura GIDC, Vadodara. Call or WhatsApp +91 87992 36273, email info@tekfound.com, or send your hardware design or PCB repair inquiry online."
+  keywords={[
+    'contact Tekfound System',
+    'PCB repair Makarpura GIDC',
+    'hardware design company Vadodara contact',
+    'electronics repair Vadodara phone',
+    'PCB design quote Gujarat',
+  ]}
+  crumbs={crumbs}
+  cta={false}
+  jsonLd={[contactPage, faqSchema(faqs)]}
+>
+  <PageHero
+    refCode="C1"
+    label="Contact & inquiry"
+    title="Let’s talk about"
+    accent="your hardware."
+    lead="Share a requirement, a faulty board or just an idea. We reply with a clear technical scope, timeline and quotation — under NDA when you need it."
+    crumbs={crumbs}
+    seed={71}
+    compact
+  >
+    <Fragment slot="actions">
+      <a href={`tel:${SITE.phone.tel}`} class="btn btn--primary"><Icon name="phone" /> Call now</a>
+      <a href={whatsappLink()} class="btn btn--whatsapp" target="_blank" rel="noopener"><Icon name="whatsapp" /> WhatsApp</a>
+    </Fragment>
+    <div slot="aside" class="status-card">
+      <p class="status-card__live">
+        <span class="pulse-dot" data-open-dot></span>
+        <span data-open-label>{SITE.hours.summary}</span>
+      </p>
+      <dl>
+        {
+          SITE.hours.rows.map((r) => (
+            <div>
+              <dt>{r.days}</dt>
+              <dd>{r.time}</dd>
+            </div>
+          ))
+        }
+      </dl>
+      <p class="mono xs muted">India Standard Time (IST)</p>
+    </div>
+  </PageHero>
+
+  <section class="section contact" aria-label="Contact details and inquiry form">
+    <div class="container contact__grid">
+      <!-- Details -->
+      <div class="contact__info">
+        <article class="ccard2 ccard2--addr" data-reveal>
+          <span class="icon-badge"><Icon name="pin" /></span>
+          <div>
+            <h2 class="label">Visit our lab</h2>
+            <address>
+              <strong>{SITE.name}</strong><br />
+              {SITE.address.building},<br />
+              {SITE.address.street},<br />
+              {SITE.address.locality}, {SITE.address.city} – {SITE.address.postalCode},<br />
+              {SITE.address.region}, {SITE.address.country}
+            </address>
+            <div class="ccard2__btns">
+              <a href={SITE.maps.directions} class="btn btn--primary btn--sm" target="_blank" rel="noopener"><Icon name="target" /> Get directions</a>
+              <a href={SITE.maps.open} class="btn btn--ghost btn--sm" target="_blank" rel="noopener"><Icon name="external" /> Open in Google Maps</a>
+            </div>
+          </div>
+        </article>
+
+        <div class="contact__pair">
+          <article class="ccard2" data-reveal style="--d:80">
+            <span class="icon-badge"><Icon name="phone" /></span>
+            <div>
+              <h2 class="label">Call now</h2>
+              <a href={`tel:${SITE.phone.tel}`} class="ccard2__big">{SITE.phone.display}</a>
+              <a href={`tel:${SITE.phoneAlt.tel}`} class="ccard2__alt">{SITE.phoneAlt.display}</a>
+            </div>
+          </article>
+          <article class="ccard2 ccard2--wa" data-reveal style="--d:140">
+            <span class="icon-badge"><Icon name="whatsapp" /></span>
+            <div>
+              <h2 class="label">WhatsApp</h2>
+              <a href={whatsappLink()} class="ccard2__big" target="_blank" rel="noopener">{SITE.whatsapp.display}</a>
+              <span class="ccard2__alt muted">Send photos of a faulty board</span>
+            </div>
+          </article>
+        </div>
+
+        <article class="ccard2" data-reveal style="--d:200">
+          <span class="icon-badge"><Icon name="mail" /></span>
+          <div class="ccard2__mails">
+            <h2 class="label">Email</h2>
+            <a href={`mailto:${SITE.email.general}`}>
+              <span class="mono xs">General inquiries</span>
+              <strong>{SITE.email.general}</strong>
+            </a>
+            <a href={`mailto:${SITE.email.technical}`}>
+              <span class="mono xs">Technical support</span>
+              <strong>{SITE.email.technical}</strong>
+            </a>
+          </div>
+        </article>
+      </div>
+
+      <!-- Form -->
+      <div class="form-wrap" id="inquiry">
+        <form
+          class="iform"
+          action={SITE.formEndpoint}
+          method="post"
+          enctype="multipart/form-data"
+          novalidate
+          data-inquiry-form
+          aria-labelledby="form-title"
+        >
+          <div class="iform__head">
+            <p class="eyebrow"><span class="ref">C2</span> Inquiry form</p>
+            <h2 class="h3" id="form-title">Send us your requirement</h2>
+            <p class="muted small">Fields marked <span class="req">*</span> are required. We usually respond within one working day.</p>
+          </div>
+
+          <div class="iform__grid">
+            <div class="field">
+              <label for="f-name">Full name <span class="req">*</span></label>
+              <input class="input" id="f-name" name="name" type="text" autocomplete="name" required maxlength="100" />
+              <p class="error" data-error></p>
+            </div>
+            <div class="field">
+              <label for="f-company">Company name <span class="opt">(optional)</span></label>
+              <input class="input" id="f-company" name="company" type="text" autocomplete="organization" maxlength="120" />
+              <p class="error" data-error></p>
+            </div>
+            <div class="field">
+              <label for="f-email">Email address <span class="opt">(optional)</span></label>
+              <input class="input" id="f-email" name="email" type="email" autocomplete="email" maxlength="160" />
+              <p class="error" data-error></p>
+            </div>
+            <div class="field">
+              <label for="f-phone">Contact number <span class="req">*</span></label>
+              <input class="input" id="f-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" required pattern="[0-9+()\-\s]{7,20}" maxlength="20" />
+              <p class="error" data-error></p>
+            </div>
+            <div class="field field--full">
+              <label for="f-inquiry">Inquiry for <span class="req">*</span></label>
+              <select class="select" id="f-inquiry" name="inquiry" required>
+                <option value="" disabled selected>Select a service…</option>
+                {INQUIRY_OPTIONS.map((o, i) => <option value={o} data-key={KEYS[i]}>{o}</option>)}
+              </select>
+              <p class="error" data-error></p>
+            </div>
+            <div class="field field--full">
+              <label for="f-message">Project details / fault description</label>
+              <textarea class="textarea" id="f-message" name="message" rows="5" maxlength="4000" placeholder="Specifications, quantities, board model, observed fault, timeline…"></textarea>
+              <p class="error" data-error></p>
+            </div>
+            <div class="field field--full">
+              <label for="f-file">File attachment <span class="opt">(optional)</span></label>
+              <label class="drop" for="f-file" data-drop>
+                <Icon name="upload" />
+                <span class="drop__text" data-file-label><strong>Choose a file</strong> or drag it here</span>
+                <span class="mono xs muted">PDF, ZIP, images, Gerber/BOM archives · max 10 MB</span>
+              </label>
+              <input class="visually-hidden" id="f-file" name="attachment" type="file" accept=".pdf,.zip,.rar,.7z,.jpg,.jpeg,.png,.xlsx,.csv,.txt" />
+              <p class="error" data-error></p>
+            </div>
+            <!-- Honeypot: leave empty -->
+            <div class="hp" aria-hidden="true">
+              <label for="f-website">Website</label>
+              <input id="f-website" name="website" type="text" tabindex="-1" autocomplete="off" />
+            </div>
+          </div>
+
+          <div class="iform__foot">
+            <label class="consent">
+              <input type="checkbox" name="nda" value="yes" />
+              <span>I’d like to sign an NDA before sharing detailed design files.</span>
+            </label>
+            <button type="submit" class="btn btn--primary btn--lg" data-submit>
+              <span data-submit-label>Submit inquiry</span> <Icon name="arrow" />
+            </button>
+          </div>
+          <p class="iform__legal xs muted">
+            By submitting, you agree to our <a href="/privacy-policy/">Privacy Policy</a>. Your information is used only to respond to your inquiry.
+          </p>
+
+          <div class="iform__status" role="status" aria-live="polite" data-status hidden></div>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- Map & directions -->
+  <section class="section section--flush-top map" aria-labelledby="map-title">
+    <div class="container">
+      <div class="map__frame">
+        <iframe
+          src={SITE.maps.embed}
+          title={`Map showing ${SITE.name}, ${fullAddress()}`}
+          loading="lazy"
+          referrerpolicy="no-referrer-when-downgrade"
+          allowfullscreen></iframe>
+        <div class="map__card">
+          <p class="eyebrow"><span class="ref">C3</span> Direction view</p>
+          <h2 class="h3" id="map-title">Finding the lab</h2>
+          <ol class="map__steps">
+            <li><span class="mono xs">01</span> Enter Makarpura GIDC, Vadodara</li>
+            <li><span class="mono xs">02</span> Head towards the Hanuman Temple landmark</li>
+            <li><span class="mono xs">03</span> Sahajanand Arcade — Office 306</li>
+          </ol>
+          <div class="map__btns">
+            <a href={SITE.maps.directions} class="btn btn--primary btn--sm btn--block" target="_blank" rel="noopener"><Icon name="target" /> Get directions</a>
+            <a href={SITE.maps.open} class="btn btn--ghost btn--sm btn--block" target="_blank" rel="noopener">Open in Google Maps <Icon name="external" /></a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <Faq faqs={faqs} refCode="C4" />
+</BaseLayout>
+
+<script>
+  import { SITE, whatsappLink } from '../config/site';
+
+  const form = document.querySelector<HTMLFormElement>('[data-inquiry-form]');
+  if (form) {
+    const select = form.querySelector<HTMLSelectElement>('#f-inquiry')!;
+    const file = form.querySelector<HTMLInputElement>('#f-file')!;
+    const fileLabel = form.querySelector<HTMLElement>('[data-file-label]')!;
+    const drop = form.querySelector<HTMLElement>('[data-drop]')!;
+    const status = form.querySelector<HTMLElement>('[data-status]')!;
+    const submit = form.querySelector<HTMLButtonElement>('[data-submit]')!;
+    const submitLabel = form.querySelector<HTMLElement>('[data-submit-label]')!;
+    const MAX = 10 * 1024 * 1024;
+
+    // Preselect from ?inquiry=repair (or the full option text)
+    const q = new URLSearchParams(location.search).get('inquiry');
+    if (q) {
+      const opt = Array.from(select.options).find((o) => o.dataset.key === q || o.value === q);
+      if (opt) select.value = opt.value;
+    }
+
+    const setError = (input: HTMLElement, msg: string) => {
+      const field = input.closest('.field')!;
+      const out = field.querySelector<HTMLElement>('[data-error]');
+      if (msg) field.setAttribute('data-invalid', '');
+      else field.removeAttribute('data-invalid');
+      if (out) out.textContent = msg;
+      input.setAttribute('aria-invalid', String(Boolean(msg)));
+    };
+
+    const validate = () => {
+      let ok = true;
+      const name = form.elements.namedItem('name') as HTMLInputElement;
+      const email = form.elements.namedItem('email') as HTMLInputElement;
+      const phone = form.elements.namedItem('phone') as HTMLInputElement;
+      const checks: [HTMLElement, string][] = [
+        [name, name.value.trim().length < 2 ? 'Please enter your full name.' : ''],
+        [email, email.value && !email.validity.valid ? 'Please enter a valid email address.' : ''],
+        [phone, !/^[0-9+()\-\s]{7,20}$/.test(phone.value.trim()) ? 'Please enter a valid contact number.' : ''],
+        [select, !select.value ? 'Please choose what your inquiry is for.' : ''],
+        [file, file.files?.[0] && file.files[0].size > MAX ? 'File is larger than 10 MB — please share a link instead.' : ''],
+      ];
+      checks.forEach(([el, msg]) => {
+        setError(el, msg);
+        if (msg && ok) {
+          ok = false;
+          el.focus();
+        }
+      });
+      return ok;
+    };
+
+    const showFile = () => {
+      const f = file.files?.[0];
+      fileLabel.innerHTML = f
+        ? `<strong>${f.name.replace(/[<>&]/g, '')}</strong> · ${(f.size / 1024 / 1024).toFixed(2)} MB`
+        : '<strong>Choose a file</strong> or drag it here';
+      drop.classList.toggle('has-file', Boolean(f));
+    };
+    file.addEventListener('change', () => {
+      showFile();
+      setError(file, '');
+    });
+    ['dragenter', 'dragover'].forEach((t) =>
+      drop.addEventListener(t, (e) => {
+        e.preventDefault();
+        drop.classList.add('is-over');
+      }),
+    );
+    ['dragleave', 'drop'].forEach((t) => drop.addEventListener(t, () => drop.classList.remove('is-over')));
+    drop.addEventListener('drop', (e) => {
+      e.preventDefault();
+      const dt = (e as DragEvent).dataTransfer;
+      if (dt?.files.length) {
+        file.files = dt.files;
+        showFile();
+      }
+    });
+    form.querySelectorAll<HTMLInputElement>('.input, .select').forEach((el) =>
+      el.addEventListener('input', () => el.closest('.field')?.hasAttribute('data-invalid') && setError(el, '')),
+    );
+
+    const summary = (fd: FormData) =>
+      [
+        'Hello Tekfound System, I have an inquiry:',
+        `Name: ${fd.get('name')}`,
+        fd.get('company') ? `Company: ${fd.get('company')}` : '',
+        `Phone: ${fd.get('phone')}`,
+        fd.get('email') ? `Email: ${fd.get('email')}` : '',
+        `Inquiry for: ${fd.get('inquiry')}`,
+        fd.get('message') ? `Details: ${fd.get('message')}` : '',
+      ]
+        .filter(Boolean)
+        .join('\n');
+
+    const showStatus = (kind: 'ok' | 'fallback', fd: FormData) => {
+      status.hidden = false;
+      status.dataset.kind = kind;
+      const text = summary(fd);
+      const mail = `mailto:${SITE.email.general}?subject=${encodeURIComponent(`Website inquiry — ${fd.get('inquiry')}`)}&body=${encodeURIComponent(text)}`;
+      status.innerHTML =
+        kind === 'ok'
+          ? `<strong>Thank you — your inquiry has been received.</strong><span>Our engineering team will contact you shortly on the number you provided. For anything urgent, call <a href="tel:${SITE.phone.tel}">${SITE.phone.display}</a>.</span>`
+          : `<strong>We couldn’t send the form from this connection.</strong><span>Your details are ready — send them in one tap instead:</span>
+             <span class="iform__fallback"><a class="btn btn--whatsapp btn--sm" target="_blank" rel="noopener" href="${whatsappLink(text)}">Send via WhatsApp</a><a class="btn btn--ghost btn--sm" href="${mail}">Send by email</a></span>`;
+      status.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    };
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!validate()) return;
+      const fd = new FormData(form);
+      submit.disabled = true;
+      submitLabel.textContent = 'Sending…';
+      try {
+        const res = await fetch(form.action, { method: 'POST', body: fd, headers: { Accept: 'application/json' } });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.ok) throw new Error(data.error || 'Request failed');
+        showStatus('ok', fd);
+        form.reset();
+        showFile();
+      } catch {
+        showStatus('fallback', fd);
+      } finally {
+        submit.disabled = false;
+        submitLabel.textContent = 'Submit inquiry';
+      }
+    });
+  }
+</script>
+
+<style>
+  .status-card {
+    display: grid;
+    gap: 1rem;
+    padding: 1.5rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    background: rgba(255, 255, 255, 0.03);
+    backdrop-filter: blur(8px);
+  }
+  .status-card__live {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    font-weight: 600;
+  }
+  .status-card dl div {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.7rem 0;
+    border-top: 1px dashed var(--line);
+    font-size: var(--fs-sm);
+  }
+  .status-card dt {
+    color: var(--fg-dim);
+  }
+
+  .contact__grid {
+    display: grid;
+    gap: clamp(2rem, 4vw, 3.5rem);
+    align-items: start;
+  }
+  @media (min-width: 1100px) {
+    .contact__grid {
+      grid-template-columns: 0.9fr 1.1fr;
+    }
+    .form-wrap {
+      position: sticky;
+      top: calc(var(--top-offset) + 1.5rem);
+    }
+  }
+  .contact__info {
+    display: grid;
+    gap: 1rem;
+  }
+  .contact__pair {
+    display: grid;
+    gap: 1rem;
+  }
+  @media (min-width: 560px) {
+    .contact__pair {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  .ccard2 {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 1.1rem;
+    align-items: start;
+    padding: 1.5rem;
+    border: 1px solid var(--line);
+    border-radius: 1.25rem;
+    background: var(--surface);
+  }
+  .ccard2 > div {
+    display: grid;
+    gap: 0.5rem;
+    min-width: 0;
+  }
+  .ccard2 address {
+    font-style: normal;
+    line-height: 1.6;
+    color: var(--fg-dim);
+  }
+  .ccard2 address strong {
+    color: var(--fg);
+  }
+  .ccard2__btns {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+  }
+  .ccard2__big {
+    font-family: var(--font-display);
+    font-stretch: 112%;
+    font-weight: 600;
+    font-size: clamp(1.1rem, 1rem + 0.5vw, 1.35rem);
+    white-space: nowrap;
+    transition: color 0.25s;
+  }
+  .ccard2__big:hover {
+    color: var(--accent);
+  }
+  .ccard2__alt {
+    font-size: var(--fs-sm);
+    color: var(--fg-dim);
+  }
+  a.ccard2__alt:hover {
+    color: var(--accent);
+  }
+  .ccard2--wa .icon-badge {
+    color: #25d366;
+  }
+  .ccard2__mails a {
+    display: grid;
+    gap: 0.15rem;
+    padding: 0.6rem 0;
+    border-top: 1px dashed var(--line);
+    overflow-wrap: anywhere;
+  }
+  .ccard2__mails .mono {
+    color: var(--fg-dim);
+  }
+  .ccard2__mails a:hover strong {
+    color: var(--accent);
+  }
+
+  /* Form */
+  .iform {
+    position: relative;
+    display: grid;
+    gap: 1.75rem;
+    padding: clamp(1.5rem, 3vw, 2.5rem);
+    border: 1px solid var(--line-2, var(--line));
+    border-radius: 1.5rem;
+    background:
+      radial-gradient(ellipse 70% 50% at 100% 0%, rgba(232, 182, 62, 0.08), transparent 60%),
+      var(--surface);
+    box-shadow: 0 40px 80px -40px rgba(0, 0, 0, 0.6);
+  }
+  .iform__head {
+    display: grid;
+    gap: 0.6rem;
+  }
+  .iform__grid {
+    display: grid;
+    gap: 1.1rem;
+  }
+  @media (min-width: 640px) {
+    .iform__grid {
+      grid-template-columns: 1fr 1fr;
+    }
+    .field--full {
+      grid-column: 1 / -1;
+    }
+  }
+  .opt {
+    text-transform: none;
+    letter-spacing: 0;
+    opacity: 0.7;
+  }
+  .drop {
+    display: grid;
+    justify-items: center;
+    gap: 0.4rem;
+    padding: 1.5rem 1rem;
+    border: 1.5px dashed var(--line-2, var(--line));
+    border-radius: var(--radius-sm);
+    text-align: center;
+    cursor: pointer;
+    font-family: var(--font-body) !important;
+    font-size: var(--fs-sm) !important;
+    letter-spacing: 0 !important;
+    text-transform: none !important;
+    color: var(--fg) !important;
+    transition: border-color 0.25s, background 0.25s;
+  }
+  .drop :global(svg) {
+    width: 1.5rem;
+    height: 1.5rem;
+    color: var(--accent);
+  }
+  .field:has(#f-file:focus-visible) .drop {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .drop:hover,
+  .drop:global(.is-over),
+  .drop:global(.has-file) {
+    border-color: var(--accent);
+    background: rgba(232, 182, 62, 0.05);
+  }
+  .drop__text strong {
+    color: var(--accent);
+  }
+  .hp {
+    position: absolute;
+    left: -9999px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .iform__foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+  .consent {
+    display: flex;
+    gap: 0.6rem;
+    align-items: flex-start;
+    max-width: 30ch;
+    font-size: var(--fs-sm);
+    color: var(--fg-dim);
+    cursor: pointer;
+  }
+  .consent input {
+    margin-top: 0.25em;
+    accent-color: var(--accent);
+  }
+  .iform__legal a {
+    color: var(--accent);
+    text-decoration: underline;
+  }
+  .iform__status {
+    display: grid;
+    gap: 0.5rem;
+    padding: 1.1rem 1.25rem;
+    border-radius: var(--radius-sm);
+    border: 1px solid color-mix(in srgb, var(--success) 50%, transparent);
+    background: color-mix(in srgb, var(--success) 10%, transparent);
+    font-size: var(--fs-sm);
+  }
+  .iform__status[data-kind='fallback'] {
+    border-color: color-mix(in srgb, var(--accent) 50%, transparent);
+    background: rgba(232, 182, 62, 0.07);
+  }
+  .iform__status :global(a:not(.btn)) {
+    color: var(--accent);
+    text-decoration: underline;
+  }
+  .iform__status :global(.iform__fallback) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.25rem;
+  }
+
+  /* Map */
+  .map__frame {
+    position: relative;
+    overflow: hidden;
+    border-radius: 1.5rem;
+    border: 1px solid var(--line);
+    background: var(--ink-850);
+    min-height: 30rem;
+  }
+  .map__frame iframe {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    filter: grayscale(0.85) invert(0.92) hue-rotate(180deg) contrast(0.9) brightness(0.95);
+  }
+  .map__card {
+    position: relative;
+    display: grid;
+    gap: 1rem;
+    width: min(22rem, calc(100% - 2rem));
+    margin: 1rem;
+    padding: 1.5rem;
+    border: 1px solid var(--line-2, var(--line));
+    border-radius: 1.25rem;
+    background: rgba(11, 11, 13, 0.88);
+    backdrop-filter: blur(12px);
+  }
+  @media (max-width: 640px) {
+    .map__frame {
+      display: grid;
+      min-height: 0;
+    }
+    .map__frame iframe {
+      position: relative;
+      height: 22rem;
+    }
+    .map__card {
+      width: auto;
+      margin: 0;
+      border: 0;
+      border-top: 1px solid var(--line);
+      border-radius: 0;
+    }
+  }
+  .map__steps {
+    display: grid;
+    gap: 0.6rem;
+    font-size: var(--fs-sm);
+  }
+  .map__steps li {
+    display: flex;
+    gap: 0.75rem;
+  }
+  .map__steps .mono {
+    color: var(--accent);
+    padding-top: 0.2em;
+  }
+  .map__btns {
+    display: grid;
+    gap: 0.5rem;
+  }
+</style>

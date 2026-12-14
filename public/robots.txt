@@ -1,0 +1,7 @@
+# Tekfound System — https://tekfound.com
+User-agent: *
+Allow: /
+Disallow: /contact-handler.php
+Disallow: /brochure-print/
+
+Sitemap: https://tekfound.com/sitemap.xml

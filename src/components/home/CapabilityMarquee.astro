@@ -1,0 +1,63 @@
+---
+const ROW = [
+  'SMPS & DC-DC',
+  'STM32 Controllers',
+  '6-Layer PCB Layout',
+  'EMC / EMI Control',
+  'RS-485 · Industrial IoT',
+  'QFN / BGA Prototypes',
+  'Burn-in Testing',
+  'Reverse Engineering',
+  'BOM Optimisation',
+  'IGBT / MOSFET Repair',
+];
+---
+
+<div class="cmq" aria-label="Core capabilities">
+  <div class="marquee" style="--speed:55s">
+    {
+      [0, 1].map((n) => (
+        <ul class="marquee__track" role="list" aria-hidden={n === 1 ? 'true' : undefined}>
+          {ROW.map((t) => (
+            <li>
+              <span class="cmq__via" aria-hidden="true" />
+              {t}
+            </li>
+          ))}
+        </ul>
+      ))
+    }
+  </div>
+</div>
+
+<style>
+  .cmq {
+    position: relative;
+    padding-block: 1.6rem;
+    border-block: 1px solid var(--line);
+    background: var(--ink-950);
+  }
+  .cmq li {
+    display: inline-flex;
+    align-items: center;
+    gap: 1.4rem;
+    font-family: var(--font-display);
+    font-stretch: 118%;
+    font-weight: 560;
+    font-size: clamp(1.15rem, 0.9rem + 1vw, 1.75rem);
+    letter-spacing: -0.01em;
+    color: var(--fg);
+    white-space: nowrap;
+  }
+  .cmq li:nth-child(even) {
+    color: transparent;
+    -webkit-text-stroke: 1px rgba(232, 182, 62, 0.75);
+  }
+  .cmq__via {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    border: 2px solid var(--gold-400);
+    box-shadow: 0 0 12px rgba(232, 182, 62, 0.55);
+  }
+</style>

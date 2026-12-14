@@ -1,0 +1,140 @@
+---
+import Icon from '../Icon.astro';
+import { STATS } from '../../data/company';
+---
+
+<section class="intro theme-paper section" aria-labelledby="intro-title">
+  <div class="container">
+    <div class="intro__top">
+      <p class="eyebrow" data-reveal><span class="ref">U1</span> Who we are</p>
+      <a href="/about/" class="link-arrow" data-reveal>Our story <Icon name="arrow" /></a>
+    </div>
+    <h2 id="intro-title" class="visually-hidden">About Tekfound System</h2>
+    <p class="intro__statement" data-scrub-text>
+      Located in <span class="gold">Makarpura GIDC, Vadodara,</span> Tekfound System was built with a clear engineering purpose: to solve
+      real-world industrial challenges through <em class="accent">dependable hardware design</em> and <em class="accent">precision electronics repair.</em>
+    </p>
+
+    <div class="bento">
+      <article class="bento__cell bento__cell--lead" data-reveal>
+        <p class="kbd-num">Three-stage proven engineering</p>
+        <ol role="list" class="stages">
+          <li><span>01</span> Theoretical calculation</li>
+          <li><span>02</span> Thorough bench validation</li>
+          <li><span>03</span> Real-world working performance</li>
+        </ol>
+        <p class="muted small">Hardware is signed off only when it passes all three — not when it simply looks right in CAD.</p>
+      </article>
+      {
+        STATS.filter((s) => s.value !== 3).map((s, i) => (
+          <article class="bento__cell" data-reveal style={`--d:${i * 80}`}>
+            <p class="bento__num">
+              <span data-odometer={`${s.value}${s.suffix}`}>{`${s.value}${s.suffix}`}</span>
+            </p>
+            <p class="bento__label">{s.label}</p>
+          </article>
+        ))
+      }
+    </div>
+  </div>
+</section>
+
+<style>
+  .intro__top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 2.5rem;
+  }
+  .intro__statement {
+    font-family: var(--font-display);
+    font-stretch: 108%;
+    font-weight: 560;
+    font-size: clamp(1.7rem, 1rem + 2.9vw, 3.6rem);
+    line-height: 1.12;
+    letter-spacing: -0.025em;
+    max-width: 24ch;
+    text-wrap: balance;
+  }
+  .intro__statement :global(.accent) {
+    font-size: 1.1em;
+  }
+  .bento {
+    display: grid;
+    gap: 1rem;
+    margin-top: clamp(3.5rem, 2rem + 5vw, 6.5rem);
+    grid-template-columns: repeat(2, 1fr);
+  }
+  @media (min-width: 900px) {
+    .bento {
+      grid-template-columns: repeat(4, 1fr);
+    }
+  }
+  .bento__cell {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 2rem;
+    min-height: 210px;
+    padding: 1.5rem;
+    border-radius: var(--radius-lg);
+    background: var(--surface-solid);
+    border: 1px solid var(--line);
+  }
+  .bento__cell--lead {
+    grid-column: 1 / -1;
+    background: var(--ink-900);
+    color: #efece6;
+    border-color: var(--ink-900);
+    --fg: #efece6;
+    --fg-dim: #b2aca1;
+    --line: rgba(255, 255, 255, 0.1);
+    gap: 1.25rem;
+  }
+  @media (min-width: 900px) {
+    .bento__cell--lead {
+      grid-column: span 2;
+      grid-row: span 2;
+    }
+  }
+  .bento__cell--lead .kbd-num {
+    color: var(--gold-400);
+  }
+  .stages {
+    display: grid;
+    gap: 0;
+  }
+  .stages li {
+    display: flex;
+    align-items: baseline;
+    gap: 1rem;
+    padding: 0.9rem 0;
+    border-bottom: 1px solid var(--line);
+    font-family: var(--font-display);
+    font-stretch: 110%;
+    font-weight: 560;
+    font-size: clamp(1.2rem, 1rem + 0.9vw, 1.7rem);
+    letter-spacing: -0.015em;
+  }
+  .stages span {
+    font-family: var(--font-mono);
+    font-size: var(--fs-xs);
+    color: var(--gold-400);
+    font-weight: 400;
+  }
+  .bento__num {
+    font-family: var(--font-display);
+    font-stretch: 120%;
+    font-weight: 650;
+    font-size: clamp(3rem, 2rem + 3.6vw, 5rem);
+    line-height: 1;
+    letter-spacing: -0.04em;
+    color: var(--fg);
+  }
+  .bento__label {
+    font-size: var(--fs-sm);
+    color: var(--fg-dim);
+    max-width: 24ch;
+  }
+</style>

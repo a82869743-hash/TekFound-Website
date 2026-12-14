@@ -1,0 +1,42 @@
+---
+interface Props {
+  refCode: string;
+  label: string;
+  title: string;
+  accent?: string;
+  after?: string;
+  lead?: string;
+  align?: 'left' | 'center' | 'split';
+  id?: string;
+  as?: 'h1' | 'h2';
+}
+const { refCode, label, title, accent, after, lead, align = 'left', id, as: Tag = 'h2' } = Astro.props;
+---
+
+<header class:list={['section-head', align === 'center' && 'section-head--center', align === 'split' && 'section-head--split']}>
+  <div class="sh__main">
+    <p class="eyebrow" data-reveal><span class="ref">{refCode}</span> {label}</p>
+    <Tag class="h2 sh__title" id={id} data-split>
+      {title}{accent && ' '}{accent && <em class="accent">{accent}</em>}{after}
+    </Tag>
+  </div>
+  {lead && <p class="lead sh__lead" data-reveal style="--d:150">{lead}</p>}
+  <slot />
+</header>
+
+<style>
+  .sh__main {
+    display: grid;
+    gap: 1.25rem;
+    justify-items: inherit;
+  }
+  .sh__title {
+    max-width: 20ch;
+  }
+  .section-head--center .sh__title {
+    margin-inline: auto;
+  }
+  .section-head--center .sh__lead {
+    margin-inline: auto;
+  }
+</style>

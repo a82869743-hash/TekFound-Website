@@ -1,0 +1,303 @@
+---
+import { Image } from 'astro:assets';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageHero from '../../components/PageHero.astro';
+import SectionHead from '../../components/SectionHead.astro';
+import Icon from '../../components/Icon.astro';
+import Industries from '../../components/Industries.astro';
+import { CASE_STUDIES } from '../../data/caseStudies';
+import { SERVICES } from '../../data/services';
+
+const crumbs = [
+  { name: 'Home', path: '/' },
+  { name: 'Portfolio', path: '/portfolio/' },
+];
+const svcName = (id: string) => SERVICES.find((s) => s.id === id)?.short ?? id;
+
+const itemList = {
+  '@context': 'https://schema.org',
+  '@type': 'ItemList',
+  name: 'Tekfound System case studies',
+  itemListElement: CASE_STUDIES.map((c, i) => ({
+    '@type': 'ListItem',
+    position: i + 1,
+    url: `https://tekfound.com/portfolio/${c.slug}/`,
+    name: c.title,
+  })),
+};
+---
+
+<BaseLayout
+  title="Portfolio & Case Studies — SMPS, LED Driver & STM32 Controller Design | Tekfound System"
+  description="Engineering case studies from Tekfound System, Vadodara: a 60W wide-input flyback SMPS, a closed-loop optical inspection LED driver and a 6-layer STM32 industrial master controller."
+  keywords={[
+    'PCB design portfolio',
+    'hardware design case study',
+    'SMPS design case study',
+    'LED driver design',
+    'STM32 controller board design',
+    '6 layer PCB design',
+    'electronics design company Vadodara',
+  ]}
+  crumbs={crumbs}
+  jsonLd={[itemList]}
+>
+  <PageHero
+    refCode="W1"
+    label="Portfolio · Case studies"
+    title="Hardware that had to"
+    accent="work the first time in the field."
+    lead="A selection of products engineered at Tekfound System — each one calculated, bench-validated and proven under real industrial conditions."
+    crumbs={crumbs}
+    seed={41}
+  >
+    <dl slot="aside" class="pf-stats">
+      <div><dt>03</dt><dd>Published case studies</dd></div>
+      <div><dt>2 – 6</dt><dd>Layer boards designed</dd></div>
+      <div><dt>90–300 V</dt><dd>AC input designs validated</dd></div>
+    </dl>
+  </PageHero>
+
+  <section class="section pf" aria-label="Case studies">
+    <div class="container pf__list">
+      {
+        CASE_STUDIES.map((c, i) => (
+          <article class:list={['pf-row', i % 2 === 1 && 'pf-row--flip']} aria-labelledby={`cs-${c.slug}`}>
+            <a href={`/portfolio/${c.slug}/`} class:list={['pf-row__media', `fit-${c.imageFit}`]} data-reveal="blur" tabindex="-1" aria-hidden="true">
+              <Image
+                src={c.image}
+                alt=""
+                widths={[600, 900, 1300]}
+                sizes="(min-width: 1024px) 56vw, 92vw"
+                loading={i === 0 ? 'eager' : 'lazy'}
+              />
+              <span class="pf-row__no">{c.no}</span>
+              <span class="pf-row__fid" />
+            </a>
+            <div class="pf-row__body">
+              <p class="eyebrow" data-reveal>
+                <span class="ref">CASE {c.no}</span> {c.category}
+              </p>
+              <h2 class="h2 pf-row__title" id={`cs-${c.slug}`} data-split>
+                <a href={`/portfolio/${c.slug}/`}>{c.title}</a>
+              </h2>
+              <p class="pf-row__spec mono" data-reveal>{c.specification}</p>
+              <p class="muted pf-row__challenge" data-reveal>
+                <strong>Challenge — </strong>
+                {c.challenge}
+              </p>
+              <dl class="pf-row__hl" data-reveal>
+                {c.highlights.map((h) => (
+                  <div>
+                    <dt>{h.value}</dt>
+                    <dd>{h.label}</dd>
+                  </div>
+                ))}
+              </dl>
+              <div class="pf-row__foot" data-reveal>
+                <ul class="cluster">
+                  {c.services.map((s) => (
+                    <li class="chip">{svcName(s)}</li>
+                  ))}
+                </ul>
+                <a href={`/portfolio/${c.slug}/`} class="btn btn--primary">
+                  Read case study <Icon name="arrow" />
+                </a>
+              </div>
+            </div>
+          </article>
+        ))
+      }
+    </div>
+  </section>
+
+  <section class="section theme-paper pf-nda" aria-labelledby="nda-title">
+    <div class="container pf-nda__inner">
+      <SectionHead
+        refCode="W2"
+        label="Under NDA"
+        title="Most of our work"
+        accent="can’t be shown here."
+        id="nda-title"
+        lead="The majority of client products we design and repair are protected by NDA. The case studies above are shared with permission — ask us for references relevant to your industry."
+      />
+      <div class="pf-nda__actions" data-reveal>
+        <a href="/contact/?inquiry=design" class="btn btn--dark btn--lg">Discuss your product <Icon name="arrow" /></a>
+        <a href="/services/" class="link-arrow">Explore services <Icon name="arrow" /></a>
+      </div>
+    </div>
+  </section>
+
+  <Industries refCode="W3" />
+</BaseLayout>
+
+<style>
+  .pf-stats {
+    display: grid;
+    gap: 0;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    background: rgba(255, 255, 255, 0.025);
+    backdrop-filter: blur(8px);
+  }
+  .pf-stats div {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1.1rem 1.4rem;
+    border-top: 1px dashed var(--line);
+  }
+  .pf-stats div:first-child {
+    border-top: 0;
+  }
+  .pf-stats dt {
+    font-family: var(--font-display);
+    font-stretch: 125%;
+    font-weight: 700;
+    font-size: 1.6rem;
+    color: var(--accent);
+    white-space: nowrap;
+  }
+  .pf-stats dd {
+    color: var(--fg-dim);
+    font-size: var(--fs-sm);
+    text-align: right;
+  }
+
+  .pf__list {
+    display: grid;
+    gap: clamp(5rem, 9vw, 9rem);
+  }
+  .pf-row {
+    display: grid;
+    gap: clamp(2rem, 4vw, 4.5rem);
+    align-items: center;
+  }
+  @media (min-width: 1024px) {
+    .pf-row {
+      grid-template-columns: 1.15fr 0.85fr;
+    }
+    .pf-row--flip .pf-row__media {
+      order: 2;
+    }
+  }
+  .pf-row__media {
+    position: relative;
+    display: block;
+    aspect-ratio: 4 / 3;
+    border-radius: 1.5rem;
+    overflow: hidden;
+    background: #f1efe9;
+    border: 1px solid var(--line);
+  }
+  .pf-row__media :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 1.1s var(--ease-out);
+  }
+  .pf-row__media.fit-contain :global(img) {
+    object-fit: contain;
+    padding: 6%;
+  }
+  .pf-row__media:hover :global(img) {
+    transform: scale(1.035);
+  }
+  .pf-row__no {
+    position: absolute;
+    left: 1.25rem;
+    bottom: 0.5rem;
+    font-family: var(--font-display);
+    font-stretch: 125%;
+    font-weight: 800;
+    font-size: clamp(4rem, 3rem + 4vw, 7.5rem);
+    line-height: 1;
+    color: transparent;
+    -webkit-text-stroke: 1.5px rgba(232, 182, 62, 0.85);
+    pointer-events: none;
+  }
+  .pf-row__fid {
+    position: absolute;
+    top: 1rem;
+    right: 1rem;
+    width: 1.1rem;
+    height: 1.1rem;
+    border-radius: 50%;
+    border: 2px solid rgba(232, 182, 62, 0.9);
+    box-shadow: 0 0 0 4px rgba(0, 0, 0, 0.15);
+  }
+  .pf-row__body {
+    display: grid;
+    gap: 1.25rem;
+    justify-items: start;
+  }
+  .pf-row__title {
+    font-size: clamp(1.8rem, 1.2rem + 1.9vw, 2.9rem);
+  }
+  .pf-row__title a {
+    background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat;
+    transition: background-size 0.5s var(--ease-out);
+  }
+  .pf-row__title a:hover {
+    background-size: 100% 1px;
+  }
+  .pf-row__spec {
+    color: var(--accent);
+    font-size: var(--fs-sm);
+  }
+  .pf-row__challenge strong {
+    color: var(--fg);
+    font-weight: 600;
+  }
+  .pf-row__hl {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    width: 100%;
+    border-block: 1px solid var(--line);
+  }
+  .pf-row__hl div {
+    padding: 1rem 1rem 1rem 0;
+  }
+  .pf-row__hl div + div {
+    padding-left: 1rem;
+    border-left: 1px solid var(--line);
+  }
+  .pf-row__hl dt {
+    font-family: var(--font-display);
+    font-stretch: 118%;
+    font-weight: 700;
+    font-size: clamp(1.3rem, 1rem + 1vw, 1.9rem);
+    line-height: 1.1;
+  }
+  .pf-row__hl dd {
+    font-size: var(--fs-xs);
+    color: var(--fg-dim);
+    margin-top: 0.2rem;
+  }
+  .pf-row__foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    width: 100%;
+  }
+
+  .pf-nda__inner {
+    display: grid;
+    gap: 2.5rem;
+    align-items: end;
+  }
+  @media (min-width: 1024px) {
+    .pf-nda__inner {
+      grid-template-columns: 1.4fr 0.6fr;
+    }
+  }
+  .pf-nda__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.25rem;
+    align-items: center;
+  }
+</style>

@@ -1,0 +1,244 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+import Icon from '../components/Icon.astro';
+import { LEGAL_DOCS, type LegalDoc } from '../data/legal';
+import { SITE, fullAddress } from '../config/site';
+
+export function getStaticPaths() {
+  return LEGAL_DOCS.map((doc) => ({ params: { legal: doc.slug }, props: { doc } }));
+}
+interface Props {
+  doc: LegalDoc;
+}
+const { doc } = Astro.props;
+const path = `/${doc.slug}/`;
+const crumbs = [
+  { name: 'Home', path: '/' },
+  { name: doc.title, path },
+];
+const anchor = (s: string) => s.toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+const linkEmail = (t: string) =>
+  t.replace(SITE.email.general, `<a href="mailto:${SITE.email.general}">${SITE.email.general}</a>`);
+---
+
+<BaseLayout title={`${doc.title} | Tekfound System`} description={doc.description} crumbs={crumbs} cta={false}>
+  <header class="lg-hero">
+    <div class="container lg-hero__inner">
+      <Breadcrumbs items={crumbs} />
+      <p class="eyebrow"><span class="ref">{doc.code}</span> Legal &amp; policies</p>
+      <h1 class="lg-hero__title" data-split>{doc.title}</h1>
+      <p class="lg-hero__date mono"><Icon name="calendar" /> Last Updated: {doc.updated}</p>
+    </div>
+  </header>
+
+  <div class="section lg">
+    <div class="container lg__grid">
+      <aside class="lg__aside">
+        <nav aria-label="Legal documents">
+          <p class="mono xs lg__label">Policies</p>
+          <ul>
+            {
+              LEGAL_DOCS.map((d) => (
+                <li>
+                  <a href={`/${d.slug}/`} aria-current={d.slug === doc.slug ? 'page' : undefined}>
+                    <span class="mono xs">{d.code}</span> {d.title}
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+        </nav>
+        <nav aria-label="On this page" class="lg__toc">
+          <p class="mono xs lg__label">On this page</p>
+          <ol>
+            {
+              doc.points.map((p) => (
+                <li>
+                  <a href={`#${anchor(p.lead)}`}>{p.lead}</a>
+                </li>
+              ))
+            }
+          </ol>
+        </nav>
+      </aside>
+
+      <article class="lg__body">
+        <p class="lg__intro">{doc.intro}</p>
+        <ol class="lg__points">
+          {
+            doc.points.map((p, i) => (
+              <li id={anchor(p.lead)}>
+                <span class="lg__no mono">{String(i + 1).padStart(2, '0')}</span>
+                <div class="prose">
+                  <h2>{p.lead}</h2>
+                  {p.text && <p set:html={linkEmail(p.text)} />}
+                  {p.sub && (
+                    <ul>
+                      {p.sub.map((s) => (
+                        <li>{s}</li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              </li>
+            ))
+          }
+        </ol>
+
+        <aside class="lg__contact">
+          <p class="h4">Questions about this policy?</p>
+          <p class="muted small">
+            {SITE.name}, {fullAddress()}
+          </p>
+          <p class="lg__contact-links">
+            <a href={`mailto:${SITE.email.general}`}><Icon name="mail" /> {SITE.email.general}</a>
+            <a href={`tel:${SITE.phone.tel}`}><Icon name="phone" /> {SITE.phone.display}</a>
+          </p>
+        </aside>
+      </article>
+    </div>
+  </div>
+</BaseLayout>
+
+<style>
+  .lg-hero {
+    padding-top: calc(var(--top-offset) + clamp(2.5rem, 2rem + 3vw, 4.5rem));
+    padding-bottom: clamp(2.5rem, 4vw, 4rem);
+    border-bottom: 1px solid var(--line);
+    background: radial-gradient(ellipse 70% 80% at 90% 0%, rgba(232, 182, 62, 0.08), transparent 60%);
+  }
+  .lg-hero__inner {
+    display: grid;
+    gap: 1.25rem;
+    justify-items: start;
+  }
+  .lg-hero__title {
+    font-family: var(--font-display);
+    font-stretch: 112%;
+    font-weight: 700;
+    font-size: clamp(2.3rem, 1.5rem + 3vw, 4.25rem);
+    line-height: 1.02;
+    letter-spacing: -0.02em;
+  }
+  .lg-hero__date {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: var(--fs-sm);
+    color: var(--accent);
+  }
+  .lg-hero__date :global(svg) {
+    width: 1rem;
+    height: 1rem;
+  }
+  .lg__grid {
+    display: grid;
+    gap: 3rem;
+  }
+  @media (min-width: 1024px) {
+    .lg__grid {
+      grid-template-columns: 17rem minmax(0, 1fr);
+      gap: clamp(3rem, 6vw, 6rem);
+    }
+    .lg__aside {
+      position: sticky;
+      top: calc(var(--top-offset) + 2rem);
+      align-self: start;
+    }
+  }
+  .lg__aside {
+    display: grid;
+    gap: 2rem;
+  }
+  .lg__label {
+    color: var(--fg-dim);
+    margin-bottom: 0.75rem;
+  }
+  .lg__aside ul,
+  .lg__aside ol {
+    display: grid;
+    border-left: 1px solid var(--line);
+  }
+  .lg__aside a {
+    display: block;
+    padding: 0.5rem 0 0.5rem 1rem;
+    margin-left: -1px;
+    border-left: 2px solid transparent;
+    font-size: var(--fs-sm);
+    color: var(--fg-dim);
+    transition: color 0.25s, border-color 0.25s;
+  }
+  .lg__aside a:hover {
+    color: var(--fg);
+  }
+  .lg__aside a[aria-current] {
+    color: var(--fg);
+    border-left-color: var(--accent);
+  }
+  .lg__aside a .mono {
+    color: var(--accent);
+    margin-right: 0.3rem;
+  }
+  @media (max-width: 1023px) {
+    .lg__toc {
+      display: none;
+    }
+  }
+  .lg__body {
+    max-width: 50rem;
+  }
+  .lg__intro {
+    font-size: var(--fs-lead);
+    line-height: 1.6;
+    color: var(--fg);
+    padding-bottom: 2rem;
+    border-bottom: 1px solid var(--line);
+  }
+  .lg__points li[id] {
+    display: grid;
+    grid-template-columns: 3rem 1fr;
+    gap: 1rem;
+    padding: 2rem 0;
+    border-bottom: 1px dashed var(--line);
+    scroll-margin-top: calc(var(--top-offset) + 1rem);
+  }
+  .lg__no {
+    color: var(--accent);
+    padding-top: 0.4rem;
+  }
+  .lg__points .prose h2 {
+    margin-top: 0;
+    margin-bottom: 0;
+    font-size: clamp(1.25rem, 1.1rem + 0.6vw, 1.6rem);
+  }
+  .lg__contact {
+    display: grid;
+    gap: 0.6rem;
+    margin-top: 3rem;
+    padding: 1.75rem;
+    border: 1px solid var(--line);
+    border-radius: 1.25rem;
+    background: var(--surface);
+  }
+  .lg__contact-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.5rem;
+    margin-top: 0.5rem;
+  }
+  .lg__contact-links a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-weight: 500;
+  }
+  .lg__contact-links a:hover {
+    color: var(--accent);
+  }
+  .lg__contact-links :global(svg) {
+    width: 1rem;
+    height: 1rem;
+    color: var(--accent);
+  }
+</style>

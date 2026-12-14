@@ -1,0 +1,720 @@
+---
+/**
+ * Print source for the downloadable company brochure (A4 PDF).
+ * Not linked anywhere and not indexed. Run `npm run brochure` after `npm run build`
+ * to render this page to /downloads/Tekfound-System-Company-Profile.pdf.
+ */
+import '@fontsource-variable/archivo/wdth.css';
+import '@fontsource-variable/geist/wght.css';
+import '@fontsource-variable/geist-mono/wght.css';
+import '@fontsource/instrument-serif/latin-400-italic.css';
+import { Image } from 'astro:assets';
+import { SITE, fullAddress } from '../config/site';
+import { STORY, VISION, MISSION, FOUNDER, THREE_STAGES } from '../data/company';
+import { SERVICES, INDUSTRIES } from '../data/services';
+import { DESIGN_PROCESS, REPAIR_PROCESS, PROCESS_PROMISES } from '../data/process';
+import { CASE_STUDIES } from '../data/caseStudies';
+import { GALLERY } from '../data/gallery';
+import markRaw from '../assets/images/brand/tekfound-mark.svg?raw';
+import board from '../assets/images/work/stm32-board-cutout.png';
+
+const markPath = markRaw.match(/<path[^>]*d="([^"]+)"/)?.[1] ?? '';
+const markView = markRaw.match(/viewBox="([^"]+)"/)?.[1] ?? '0 0 1000 700';
+const lab = GALLERY.filter((g) => g.category !== 'Hardware').slice(0, 6);
+const pages = 7;
+---
+
+<!doctype html>
+<html lang="en-IN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>{SITE.name} — Company Profile</title>
+  </head>
+  <body>
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+      <defs>
+        <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#F8DC86" /><stop offset=".55" stop-color="#E8B63E" /><stop offset="1" stop-color="#A9781A" />
+        </linearGradient>
+        <symbol id="mark" viewBox={markView}><path d={markPath} fill="url(#g)" fill-rule="evenodd" /></symbol>
+      </defs>
+    </svg>
+
+    <!-- 1. Cover -->
+    <section class="page cover dark">
+      <div class="cover__grid"></div>
+      <header class="cover__top">
+        <div class="brand"><svg class="brand__mark"><use href="#mark" /></svg><span><b>TEKFOUND</b><small>SYSTEM</small></span></div>
+        <span class="mono">COMPANY PROFILE · 2026</span>
+      </header>
+      <div class="cover__board"><Image src={board} alt="" width={720} format="png" /></div>
+      <div class="cover__copy">
+        <p class="mono gold">HARDWARE DESIGN · PCB ENGINEERING · INDUSTRIAL REPAIR</p>
+        <h1>Our vision is to fulfill <em>our customers’ vision.</em></h1>
+        <p class="lead">{SITE.description}</p>
+      </div>
+      <footer class="cover__foot">
+        <span>{SITE.address.street}, {SITE.address.city}</span>
+        <span>{SITE.phone.display}</span>
+        <span>{SITE.email.general}</span>
+        <span>tekfound.com</span>
+      </footer>
+    </section>
+
+    <!-- 2. About -->
+    <section class="page paper">
+      <header class="ph"><span class="mono">01 — ABOUT US</span><span class="mono">{SITE.name}</span></header>
+      <h2>Engineering that survives <em>the real world.</em></h2>
+      <div class="cols2">
+        <div>
+          <p class="lead dark-ink">{STORY.lead}</p>
+          {STORY.body.map((p) => <p>{p}</p>)}
+        </div>
+        <div class="vision">
+          <p class="mono gold-ink">OUR VISION</p>
+          <p class="vision__q">{VISION}</p>
+        </div>
+      </div>
+      <p class="mono gold-ink sec">OUR MISSION</p>
+      <div class="grid2">
+        {MISSION.map((m, i) => (
+          <div class="box">
+            <span class="mono gold-ink">M{i + 1}</span>
+            <h3>{m.title}</h3>
+            <p>{m.text}</p>
+          </div>
+        ))}
+      </div>
+      <p class="mono gold-ink sec">THREE-STAGE PROVEN ENGINEERING</p>
+      <div class="grid3">
+        {THREE_STAGES.map((s) => (
+          <div class="stage"><span class="num">{s.no}</span><h3>{s.title}</h3><p>{s.text}</p></div>
+        ))}
+      </div>
+      <footer class="pf"><span>tekfound.com</span><span>02 / 0{pages}</span></footer>
+    </section>
+
+    <!-- 3. Founder -->
+    <section class="page dark">
+      <header class="ph"><span class="mono">02 — LEADERSHIP</span><span class="mono">{SITE.name}</span></header>
+      <div class="founder">
+        <div class="founder__badge">
+          <span class="founder__mono">JR</span>
+          <span class="founder__yrs">{FOUNDER.experience}<small>years hands-on</small></span>
+        </div>
+        <div>
+          <p class="mono gold">FOUNDER &amp; LEAD HARDWARE ENGINEER</p>
+          <h2>{FOUNDER.honorific} {FOUNDER.name}</h2>
+          {FOUNDER.bio.map((p) => <p class="dim">{p}</p>)}
+        </div>
+      </div>
+      <blockquote class="quote">“{FOUNDER.philosophy}”</blockquote>
+      <p class="mono gold sec">CORE SPECIALISATION</p>
+      <ul class="chips">{FOUNDER.specializations.map((s) => <li>{s}</li>)}</ul>
+      <p class="mono gold sec">HOW WE WORK WITH YOU</p>
+      <div class="grid3">
+        {PROCESS_PROMISES.map((p) => (
+          <div class="box box--dark"><h3>{p.title}</h3><p class="dim">{p.text}</p></div>
+        ))}
+      </div>
+      <footer class="pf"><span>tekfound.com</span><span>03 / 0{pages}</span></footer>
+    </section>
+
+    <!-- 4. Services -->
+    <section class="page paper">
+      <header class="ph"><span class="mono">03 — SERVICES</span><span class="mono">{SITE.name}</span></header>
+      <h2>Six services, <em>one accountable team.</em></h2>
+      <div class="svc">
+        {SERVICES.map((s) => (
+          <div class="svc__item">
+            <p class="mono gold-ink">{s.code} · {s.short.toUpperCase()}</p>
+            <h3>{s.title}</h3>
+            <ul>{s.items.map((it) => <li><b>{it.title}</b> — {it.text}</li>)}</ul>
+          </div>
+        ))}
+      </div>
+      <footer class="pf"><span>tekfound.com</span><span>04 / 0{pages}</span></footer>
+    </section>
+
+    <!-- 5. Process -->
+    <section class="page dark">
+      <header class="ph"><span class="mono">04 — WORKING PROCESS</span><span class="mono">{SITE.name}</span></header>
+      <h2>Concept to <em>validated hardware.</em></h2>
+      <div class="cols2 proc">
+        <div>
+          <p class="mono gold sec0">CUSTOM PRODUCT DESIGN · 6 STEPS</p>
+          <ol class="steps">{DESIGN_PROCESS.map((s) => <li><span class="num sm">{s.no}</span><div><h3>{s.title}</h3><p class="dim">{s.text}</p></div></li>)}</ol>
+        </div>
+        <div>
+          <p class="mono gold sec0">INDUSTRIAL PCB REPAIR · 5 STEPS</p>
+          <ol class="steps">{REPAIR_PROCESS.map((s) => <li><span class="num sm">{s.no}</span><div><h3>{s.title}</h3><p class="dim">{s.text}</p></div></li>)}</ol>
+        </div>
+      </div>
+      <footer class="pf"><span>tekfound.com</span><span>05 / 0{pages}</span></footer>
+    </section>
+
+    <!-- 6. Case studies -->
+    <section class="page paper">
+      <header class="ph"><span class="mono">05 — CASE STUDIES</span><span class="mono">{SITE.name}</span></header>
+      <h2>Hardware that had to <em>work in the field.</em></h2>
+      <div class="cases">
+        {CASE_STUDIES.map((c) => (
+          <article class="case">
+            <div class:list={['case__img', `fit-${c.imageFit}`]}><Image src={c.image} alt="" width={480} format="jpeg" quality={72} /></div>
+            <div>
+              <p class="mono gold-ink">CASE {c.no} · {c.category.toUpperCase()}</p>
+              <h3>{c.title}</h3>
+              <p class="mono spec">{c.specification}</p>
+              <p><b>Challenge — </b>{c.challenge}</p>
+              <ul class="hl">{c.highlights.map((h) => <li><b>{h.value}</b><span>{h.label}</span></li>)}</ul>
+            </div>
+          </article>
+        ))}
+      </div>
+      <footer class="pf"><span>tekfound.com</span><span>06 / 0{pages}</span></footer>
+    </section>
+
+    <!-- 7. Lab + contact -->
+    <section class="page dark">
+      <header class="ph"><span class="mono">06 — LAB &amp; CONTACT</span><span class="mono">{SITE.name}</span></header>
+      <h2>Inside the lab. <em>Let’s talk.</em></h2>
+      <div class="lab">{lab.map((g) => <figure><Image src={g.src} alt="" width={380} format="jpeg" quality={70} /><figcaption>{g.title}</figcaption></figure>)}</div>
+      <p class="mono gold sec">INDUSTRIES WE SERVE</p>
+      <ul class="chips">{INDUSTRIES.map((i) => <li>{i.title}</li>)}</ul>
+      <div class="contact">
+        <div>
+          <p class="mono gold">VISIT</p>
+          <p>{SITE.name}<br />{fullAddress()}</p>
+          <p class="mono gold">HOURS</p>
+          <p>{SITE.hours.rows.map((r) => <>{r.days}: {r.time}<br /></>)}</p>
+        </div>
+        <div>
+          <p class="mono gold">CALL / WHATSAPP</p>
+          <p>{SITE.phone.display}<br />{SITE.phoneAlt.display}</p>
+          <p class="mono gold">EMAIL</p>
+          <p>{SITE.email.general}<br />{SITE.email.technical}</p>
+          <p class="mono gold">REGISTRATIONS</p>
+          <p class="mono small">GSTIN {SITE.registrations.gstin}<br />MSME {SITE.registrations.udyam}</p>
+        </div>
+      </div>
+      <div class="sign"><svg class="brand__mark lg"><use href="#mark" /></svg><p><em>{SITE.tagline}.</em><br /><span class="mono">tekfound.com</span></p></div>
+      <footer class="pf"><span>tekfound.com</span><span>07 / 0{pages}</span></footer>
+    </section>
+  </body>
+</html>
+
+<style is:global>
+  @page {
+    size: A4;
+    margin: 0;
+  }
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+  html {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  body {
+    font-family: 'Geist Variable', system-ui, sans-serif;
+    font-size: 9.4pt;
+    line-height: 1.5;
+    background: #555;
+  }
+  ul,
+  ol {
+    list-style: none;
+  }
+  .page {
+    position: relative;
+    width: 210mm;
+    height: 297mm;
+    padding: 16mm 16mm 20mm;
+    overflow: hidden;
+    break-after: page;
+    display: flex;
+    flex-direction: column;
+    gap: 6mm;
+  }
+  .dark {
+    background: #0b0b0d;
+    color: #f1eee6;
+  }
+  .paper {
+    background: #f3f0e8;
+    color: #16150f;
+  }
+  .mono {
+    font-family: 'Geist Mono Variable', monospace;
+    font-size: 7pt;
+    letter-spacing: 0.14em;
+  }
+  .gold {
+    color: #e8b63e;
+  }
+  .gold-ink {
+    color: #8c6511;
+  }
+  .dim {
+    color: rgba(241, 238, 230, 0.72);
+  }
+  .small {
+    font-size: 7.5pt;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: 'Archivo Variable', sans-serif;
+    font-stretch: 115%;
+    letter-spacing: -0.02em;
+    line-height: 1.05;
+  }
+  h2 {
+    font-size: 26pt;
+    font-weight: 700;
+  }
+  h3 {
+    font-size: 10.5pt;
+    font-weight: 650;
+    margin-bottom: 1.2mm;
+  }
+  em {
+    font-family: 'Instrument Serif', serif;
+    font-style: italic;
+    font-weight: 400;
+    letter-spacing: 0;
+  }
+  .dark em {
+    color: #e8b63e;
+  }
+  .paper em {
+    color: #8c6511;
+  }
+  .lead {
+    font-size: 11pt;
+    line-height: 1.5;
+  }
+  .dark-ink {
+    color: #16150f;
+    margin-bottom: 3mm;
+  }
+  p + p {
+    margin-top: 2mm;
+  }
+  .ph,
+  .pf {
+    display: flex;
+    justify-content: space-between;
+    opacity: 0.7;
+  }
+  .pf {
+    position: absolute;
+    left: 16mm;
+    right: 16mm;
+    bottom: 9mm;
+    font-family: 'Geist Mono Variable', monospace;
+    font-size: 7pt;
+    letter-spacing: 0.1em;
+    padding-top: 3mm;
+    border-top: 0.3mm solid currentColor;
+    opacity: 0.45;
+  }
+  .sec {
+    margin-top: 2mm;
+    margin-bottom: -2mm;
+  }
+  .cols2 {
+    display: grid;
+    grid-template-columns: 1.15fr 0.85fr;
+    gap: 9mm;
+  }
+  .grid2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4mm;
+  }
+  .grid3 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4mm;
+  }
+  .box {
+    padding: 4.5mm;
+    border: 0.3mm solid rgba(22, 21, 15, 0.16);
+    border-radius: 3mm;
+    background: rgba(255, 255, 255, 0.5);
+  }
+  .box .mono {
+    display: block;
+    margin-bottom: 2mm;
+  }
+  .box--dark {
+    background: rgba(255, 255, 255, 0.04);
+    border-color: rgba(241, 238, 230, 0.14);
+  }
+  .vision {
+    padding: 6mm;
+    border-radius: 3mm;
+    background: #0b0b0d;
+    color: #f1eee6;
+  }
+  .vision__q {
+    margin-top: 3mm;
+    font-family: 'Instrument Serif', serif;
+    font-style: italic;
+    font-size: 15pt;
+    line-height: 1.25;
+  }
+  .num {
+    font-family: 'Archivo Variable', sans-serif;
+    font-stretch: 125%;
+    font-weight: 800;
+    font-size: 24pt;
+    line-height: 1;
+    color: transparent;
+    -webkit-text-stroke: 0.35mm #8c6511;
+  }
+  .dark .num {
+    -webkit-text-stroke-color: #e8b63e;
+  }
+  .num.sm {
+    font-size: 15pt;
+    min-width: 11mm;
+  }
+  .stage .num {
+    display: block;
+    margin-bottom: 2mm;
+  }
+
+  /* Cover */
+  .cover {
+    padding: 14mm 16mm;
+    justify-content: space-between;
+  }
+  .cover__grid {
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(232, 182, 62, 0.06) 0.3mm, transparent 0.3mm),
+      linear-gradient(90deg, rgba(232, 182, 62, 0.06) 0.3mm, transparent 0.3mm);
+    background-size: 10mm 10mm;
+    mask-image: radial-gradient(ellipse 80% 70% at 70% 40%, #000, transparent);
+  }
+  .cover__top,
+  .cover__foot {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 3mm;
+  }
+  .brand b {
+    display: block;
+    font-family: 'Archivo Variable', sans-serif;
+    font-stretch: 125%;
+    font-size: 13pt;
+    letter-spacing: 0.04em;
+  }
+  .brand small {
+    display: block;
+    font-size: 6.5pt;
+    letter-spacing: 0.5em;
+    color: #e8b63e;
+  }
+  .brand__mark {
+    width: 15mm;
+    height: 10.5mm;
+  }
+  .brand__mark.lg {
+    width: 26mm;
+    height: 18mm;
+  }
+  .cover__board {
+    position: absolute;
+    right: -16mm;
+    top: 32mm;
+    width: 116mm;
+    transform: rotate(-12deg);
+    filter: drop-shadow(0 18mm 20mm rgba(0, 0, 0, 0.7));
+  }
+  .cover__board img {
+    width: 100%;
+    height: auto;
+  }
+  .cover__copy {
+    position: relative;
+    max-width: 125mm;
+    margin-top: auto;
+    margin-bottom: 10mm;
+  }
+  .cover__copy h1 {
+    font-size: 40pt;
+    font-weight: 700;
+    margin: 5mm 0 6mm;
+  }
+  .cover__copy h1 em {
+    color: #e8b63e;
+  }
+  .cover__copy .lead {
+    color: rgba(241, 238, 230, 0.75);
+    font-size: 10pt;
+  }
+  .cover__foot {
+    padding-top: 4mm;
+    border-top: 0.3mm solid rgba(232, 182, 62, 0.35);
+    font-size: 8pt;
+    color: rgba(241, 238, 230, 0.8);
+  }
+
+  /* Founder */
+  .founder {
+    display: grid;
+    grid-template-columns: 52mm 1fr;
+    gap: 9mm;
+    align-items: start;
+    margin-top: 4mm;
+  }
+  .founder h2 {
+    margin: 2mm 0 4mm;
+  }
+  .founder__badge {
+    display: grid;
+    gap: 4mm;
+  }
+  .founder__mono {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    border: 0.5mm solid #e8b63e;
+    font-family: 'Instrument Serif', serif;
+    font-style: italic;
+    font-size: 46pt;
+    color: #e8b63e;
+    background: radial-gradient(closest-side, rgba(232, 182, 62, 0.12), transparent);
+  }
+  .founder__yrs {
+    padding: 3mm 4mm;
+    border-radius: 2.5mm;
+    background: linear-gradient(160deg, #f6d27a, #e8b63e 55%, #c48f1d);
+    color: #1a1407;
+    font-family: 'Archivo Variable', sans-serif;
+    font-stretch: 125%;
+    font-weight: 800;
+    font-size: 22pt;
+    line-height: 1;
+  }
+  .founder__yrs small {
+    display: block;
+    font-family: 'Geist Mono Variable', monospace;
+    font-size: 6.5pt;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-top: 1.5mm;
+  }
+  .quote {
+    padding: 5mm 6mm;
+    border-left: 0.6mm solid #e8b63e;
+    background: rgba(255, 255, 255, 0.04);
+    font-family: 'Instrument Serif', serif;
+    font-style: italic;
+    font-size: 14pt;
+    line-height: 1.3;
+  }
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2mm;
+  }
+  .chips li {
+    padding: 1.4mm 3mm;
+    border: 0.3mm solid rgba(232, 182, 62, 0.45);
+    border-radius: 10mm;
+    font-family: 'Geist Mono Variable', monospace;
+    font-size: 6.8pt;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  /* Services */
+  .svc {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4mm 7mm;
+  }
+  .svc__item {
+    padding-top: 3mm;
+    border-top: 0.3mm solid rgba(22, 21, 15, 0.2);
+  }
+  .svc__item h3 {
+    margin-top: 1.5mm;
+  }
+  .svc__item li {
+    font-size: 8.2pt;
+    line-height: 1.42;
+    color: #3b382e;
+    padding-left: 3mm;
+    position: relative;
+  }
+  .svc__item li + li {
+    margin-top: 1.2mm;
+  }
+  .svc__item li::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 1.6mm;
+    width: 1.2mm;
+    height: 1.2mm;
+    border-radius: 50%;
+    border: 0.25mm solid #8c6511;
+  }
+  .svc__item b {
+    color: #16150f;
+    font-weight: 600;
+  }
+
+  /* Process */
+  .proc .sec0 {
+    margin-bottom: 3mm;
+  }
+  .steps li {
+    display: flex;
+    gap: 3mm;
+    padding: 2.6mm 0;
+    border-top: 0.3mm solid rgba(241, 238, 230, 0.12);
+  }
+  .steps h3 {
+    font-size: 9.5pt;
+  }
+  .steps p {
+    font-size: 7.8pt;
+    line-height: 1.42;
+  }
+
+  /* Cases */
+  .cases {
+    display: grid;
+    gap: 5mm;
+  }
+  .case {
+    display: grid;
+    grid-template-columns: 58mm 1fr;
+    gap: 6mm;
+    align-items: start;
+    padding-bottom: 5mm;
+    border-bottom: 0.3mm solid rgba(22, 21, 15, 0.15);
+  }
+  .case__img {
+    height: 50mm;
+    border-radius: 2.5mm;
+    overflow: hidden;
+    background: #fff;
+  }
+  .case__img img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .case__img.fit-contain img {
+    object-fit: contain;
+    padding: 2mm;
+  }
+  .case h3 {
+    margin-top: 1.5mm;
+  }
+  .case p {
+    font-size: 8.2pt;
+  }
+  .spec {
+    color: #8c6511;
+    margin: 1mm 0 2mm;
+    letter-spacing: 0.04em;
+  }
+  .hl {
+    display: flex;
+    gap: 7mm;
+    margin-top: 3mm;
+  }
+  .hl b {
+    display: block;
+    font-family: 'Archivo Variable', sans-serif;
+    font-stretch: 118%;
+    font-size: 13pt;
+  }
+  .hl span {
+    font-size: 7pt;
+    color: #5b574a;
+  }
+
+  /* Lab + contact */
+  .lab {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 3mm;
+  }
+  .lab figure {
+    position: relative;
+    height: 36mm;
+    border-radius: 2.5mm;
+    overflow: hidden;
+  }
+  .lab img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .lab figcaption {
+    position: absolute;
+    inset: auto 0 0 0;
+    padding: 6mm 3mm 2mm;
+    font-size: 7pt;
+    font-weight: 600;
+    background: linear-gradient(180deg, transparent, rgba(0, 0, 0, 0.85));
+  }
+  .contact {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8mm;
+    margin-top: 2mm;
+    padding: 6mm;
+    border: 0.3mm solid rgba(232, 182, 62, 0.35);
+    border-radius: 3mm;
+  }
+  .contact p:not(.mono) {
+    margin: 1mm 0 3mm;
+    font-size: 9pt;
+  }
+  .sign {
+    display: flex;
+    align-items: center;
+    gap: 5mm;
+    margin-top: auto;
+    margin-bottom: 6mm;
+  }
+  .sign em {
+    font-size: 16pt;
+  }
+  @media screen {
+    body {
+      display: grid;
+      gap: 10mm;
+      justify-content: center;
+      padding: 10mm 0;
+    }
+  }
+  @media print {
+    body {
+      background: none;
+    }
+  }
+</style>

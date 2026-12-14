@@ -1,0 +1,106 @@
+---
+/** "Need to share our capabilities with your team?" — brochure callout (About & Services pages). */
+import Icon from './Icon.astro';
+import Logo from './Logo.astro';
+import { SITE } from '../config/site';
+---
+
+<aside class="brochure" aria-labelledby="brochure-title" data-reveal>
+  <div class="brochure__doc" aria-hidden="true">
+    <div class="brochure__page brochure__page--back"></div>
+    <div class="brochure__page">
+      <Logo size="sm" id="broch" />
+      <span class="brochure__line w70"></span>
+      <span class="brochure__line w90"></span>
+      <span class="brochure__line w50"></span>
+      <span class="brochure__chip">Company Profile · PDF</span>
+    </div>
+  </div>
+  <div class="brochure__body">
+    <p class="eyebrow"><span class="ref">P1</span> Company brochure</p>
+    <h2 id="brochure-title" class="h3">Need to share our capabilities with your team? <em class="accent">Download our Brochure.</em></h2>
+    <p class="muted">Services, process, case studies and lab capabilities — in one printable PDF for your engineering and purchase teams.</p>
+  </div>
+  <a href={SITE.brochure.href} download class="btn btn--primary btn--lg brochure__btn">
+    <Icon name="download" /> Download Brochure
+  </a>
+</aside>
+
+<style>
+  .brochure {
+    position: relative;
+    display: grid;
+    gap: 2rem;
+    align-items: center;
+    padding: clamp(1.75rem, 1rem + 3vw, 3rem);
+    border-radius: var(--radius-xl);
+    border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+    background:
+      radial-gradient(ellipse 60% 120% at 0% 50%, rgba(232, 182, 62, 0.14), transparent 70%),
+      var(--surface);
+    overflow: hidden;
+  }
+  @media (min-width: 900px) {
+    .brochure {
+      grid-template-columns: auto 1fr auto;
+      gap: 3rem;
+    }
+  }
+  .brochure__doc {
+    position: relative;
+    width: 150px;
+    height: 190px;
+    perspective: 800px;
+  }
+  .brochure__page {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 18px 16px;
+    border-radius: 10px;
+    background: linear-gradient(160deg, #17171b, #0c0c0e);
+    border: 1px solid rgba(232, 182, 62, 0.4);
+    box-shadow: 0 30px 50px -20px rgba(0, 0, 0, 0.7);
+    transform: rotateY(-14deg) rotateX(6deg);
+    transition: transform 0.6s var(--ease-out);
+  }
+  .brochure__page--back {
+    transform: rotateY(-14deg) rotateX(6deg) translate3d(14px, 10px, -30px);
+    opacity: 0.55;
+  }
+  .brochure:hover .brochure__page:not(.brochure__page--back) {
+    transform: rotateY(-4deg) rotateX(2deg) translateY(-6px);
+  }
+  .brochure__line {
+    height: 6px;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.12);
+  }
+  .w70 {
+    width: 70%;
+    margin-top: 18px;
+  }
+  .w90 {
+    width: 90%;
+  }
+  .w50 {
+    width: 50%;
+  }
+  .brochure__chip {
+    margin-top: auto;
+    font-family: var(--font-mono);
+    font-size: 0.55rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--gold-400);
+  }
+  .brochure__body {
+    display: grid;
+    gap: 0.85rem;
+  }
+  .brochure__btn {
+    justify-self: start;
+  }
+</style>

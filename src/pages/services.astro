@@ -1,0 +1,513 @@
+---
+import { Image } from 'astro:assets';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHero from '../components/PageHero.astro';
+import SectionHead from '../components/SectionHead.astro';
+import Icon from '../components/Icon.astro';
+import Industries from '../components/Industries.astro';
+import BrochureCallout from '../components/BrochureCallout.astro';
+import Faq from '../components/Faq.astro';
+import { SERVICES, CAPABILITY_TAGS } from '../data/services';
+import { CASE_STUDIES } from '../data/caseStudies';
+import { FAQS } from '../data/company';
+import { whatsappLink } from '../config/site';
+import { serviceListSchema, faqSchema } from '../lib/schema';
+
+const crumbs = [
+  { name: 'Home', path: '/' },
+  { name: 'Services', path: '/services/' },
+];
+
+/** Maps each service to the matching option of the inquiry form (?inquiry=…). */
+const INQUIRY: Record<string, string> = {
+  'hardware-design-pcb-engineering': 'design',
+  'prototyping-board-bring-up': 'design',
+  'hardware-debugging-signal-validation': 'other',
+  'supply-chain-reverse-engineering': 'reverse',
+  'production-support-vendor-coordination': 'pilot',
+  'industrial-pcb-repair': 'repair',
+};
+
+const faqs = [FAQS[2], FAQS[3], FAQS[6], FAQS[4], FAQS[5]];
+const half = Math.ceil(CAPABILITY_TAGS.length / 2);
+const tagRows = [CAPABILITY_TAGS.slice(0, half), CAPABILITY_TAGS.slice(half)];
+---
+
+<BaseLayout
+  title="Services — Hardware Design, PCB Layout, Prototyping & Industrial PCB Repair | Tekfound System"
+  description="Custom hardware design, multi-layer PCB layout, prototyping & bring-up, signal validation, reverse engineering, production support and component-level industrial PCB repair in Vadodara, Gujarat."
+  keywords={[
+    'hardware design services Vadodara',
+    'PCB layout services Gujarat',
+    'multi-layer PCB design',
+    'SMPS design company',
+    'prototype PCB assembly',
+    'board bring-up',
+    'reverse engineering PCB',
+    'component obsolescence',
+    'pilot production electronics',
+    'industrial PCB repair Vadodara',
+    'drive card repair',
+  ]}
+  crumbs={crumbs}
+  jsonLd={[...serviceListSchema(), faqSchema(faqs)]}
+>
+  <PageHero
+    refCode="S1"
+    label="Services & capabilities"
+    title="From first schematic to"
+    accent="the factory floor."
+    lead="Six engineering services under one roof — design, prototyping, validation, sourcing, production support and component-level industrial repair."
+    crumbs={crumbs}
+    seed={23}
+  >
+    <Fragment slot="actions">
+      <a href="/contact/?inquiry=design" class="btn btn--primary">Start a project <Icon name="arrow" /></a>
+      <a href="/contact/?inquiry=repair" class="btn btn--ghost"><Icon name="repair" /> Book a repair</a>
+    </Fragment>
+    <nav slot="aside" class="svc-index" aria-label="Services on this page">
+      <p class="mono xs svc-index__title">Index · 06 services</p>
+      <ol>
+        {
+          SERVICES.map((s) => (
+            <li>
+              <a href={`#${s.id}`}>
+                <span class="mono xs">{s.code}</span>
+                <span>{s.short}</span>
+                <Icon name="arrow" />
+              </a>
+            </li>
+          ))
+        }
+      </ol>
+    </nav>
+  </PageHero>
+
+  <div class="svc-wrap">
+    <div class="container svc-layout">
+      <aside class="svc-nav" aria-label="Service navigation">
+        <p class="mono xs svc-nav__title">Services</p>
+        <ol data-scrollspy>
+          {
+            SERVICES.map((s) => (
+              <li>
+                <a href={`#${s.id}`} data-spy={s.id}>
+                  <span class="mono xs">{s.code}</span> {s.short}
+                </a>
+              </li>
+            ))
+          }
+        </ol>
+        <a href="/contact/" class="btn btn--primary btn--sm btn--block">Get a quote <Icon name="arrow" /></a>
+      </aside>
+
+      <div class="svc-list">
+        {
+          SERVICES.map((s, i) => {
+            const cases = CASE_STUDIES.filter((c) => c.services.includes(s.id)).slice(0, 2);
+            return (
+              <section class:list={['svc', i % 2 === 1 && 'svc--alt']} id={s.id} aria-labelledby={`${s.id}-title`}>
+                <header class="svc__head">
+                  <div class="svc__meta" data-reveal>
+                    <span class="icon-badge">
+                      <Icon name={s.icon} />
+                    </span>
+                    <span class="mono xs svc__code">
+                      {s.code} — Service {String(i + 1).padStart(2, '0')} / 06
+                    </span>
+                  </div>
+                  <h2 class="h2 svc__title" id={`${s.id}-title`} data-split>
+                    {s.title}
+                  </h2>
+                  <p class="lead svc__summary" data-reveal style="--d:120">
+                    {s.summary}
+                  </p>
+                </header>
+                <ul class="svc__items">
+                  {s.items.map((it, j) => (
+                    <li class="svc__item" data-reveal style={`--d:${j * 70}`}>
+                      <span class="svc__pin mono xs">{String(j + 1).padStart(2, '0')}</span>
+                      <div>
+                        <h3 class="h4">{it.title}</h3>
+                        <p class="muted">{it.text}</p>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+                <footer class="svc__foot" data-reveal>
+                  <ul class="cluster svc__kw" aria-label="Related expertise">
+                    {s.keywords.slice(0, 4).map((k) => (
+                      <li class="chip">{k}</li>
+                    ))}
+                  </ul>
+                  <div class="svc__ctas">
+                    <a href={`/contact/?inquiry=${INQUIRY[s.id]}`} class="btn btn--primary btn--sm">
+                      Discuss this service <Icon name="arrow" />
+                    </a>
+                    <a
+                      href={whatsappLink(`Hello Tekfound System, I would like to discuss: ${s.title}.`)}
+                      class="btn btn--ghost btn--sm"
+                      target="_blank"
+                      rel="noopener"
+                    >
+                      <Icon name="whatsapp" /> WhatsApp
+                    </a>
+                  </div>
+                </footer>
+                {cases.length > 0 && (
+                  <div class="svc__cases" data-reveal>
+                    <p class="label">Related case studies</p>
+                    <ul>
+                      {cases.map((c) => (
+                        <li>
+                          <a href={`/portfolio/${c.slug}/`} class="svc-case">
+                            <Image src={c.image} alt="" widths={[160, 320]} sizes="80px" class="svc-case__img" />
+                            <span>
+                              <span class="mono xs">Case {c.no} · {c.category}</span>
+                              <strong>{c.shortTitle}</strong>
+                            </span>
+                            <Icon name="arrow" />
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </section>
+            );
+          })
+        }
+      </div>
+    </div>
+  </div>
+
+  <!-- Capability tags -->
+  <section class="section theme-paper caps" aria-labelledby="caps-title">
+    <div class="container">
+      <SectionHead
+        refCode="S2"
+        label="Capability index"
+        title="The toolkit behind"
+        accent="every service."
+        id="caps-title"
+        align="center"
+      />
+    </div>
+    <div class="caps__rows" aria-hidden="true">
+      {
+        tagRows.map((row, r) => (
+          <div class:list={['marquee caps__marquee', r === 1 && 'caps__marquee--rev']} style={`--speed:${r ? 80 : 70}s; --gap:0.9rem`}>
+            {[0, 1].map(() => (
+              <div class="marquee__track">
+                {row.map((t) => (
+                  <span class="caps__tag">{t}</span>
+                ))}
+              </div>
+            ))}
+          </div>
+        ))
+      }
+    </div>
+    <ul class="visually-hidden">
+      {CAPABILITY_TAGS.map((t) => <li>{t}</li>)}
+    </ul>
+  </section>
+
+  <Industries refCode="S3" />
+
+  <section class="section section--flush-top">
+    <div class="container">
+      <BrochureCallout />
+    </div>
+  </section>
+
+  <Faq faqs={faqs} refCode="S4" />
+</BaseLayout>
+
+<script>
+  // Highlight the current service in the sticky side nav.
+  const links = Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-spy]'));
+  if (links.length && 'IntersectionObserver' in window) {
+    const map = new Map(links.map((a) => [a.dataset.spy!, a]));
+    const io = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((e) => {
+          if (!e.isIntersecting) return;
+          links.forEach((a) => a.removeAttribute('aria-current'));
+          map.get(e.target.id)?.setAttribute('aria-current', 'true');
+        });
+      },
+      { rootMargin: '-45% 0px -50% 0px' },
+    );
+    links.forEach((a) => {
+      const el = document.getElementById(a.dataset.spy!);
+      if (el) io.observe(el);
+    });
+  }
+</script>
+
+<style>
+  /* Hero index */
+  .svc-index {
+    padding: 1.25rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    background: rgba(255, 255, 255, 0.025);
+    backdrop-filter: blur(8px);
+  }
+  .svc-index__title {
+    color: var(--fg-dim);
+    padding: 0 0.5rem 0.75rem;
+  }
+  .svc-index a {
+    display: grid;
+    grid-template-columns: 2.25rem 1fr auto;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.7rem 0.5rem;
+    border-top: 1px dashed var(--line);
+    font-size: var(--fs-sm);
+    font-weight: 500;
+    transition: color 0.25s, padding 0.35s var(--ease-out);
+  }
+  .svc-index a .mono {
+    color: var(--accent);
+  }
+  .svc-index a :global(svg) {
+    width: 1rem;
+    height: 1rem;
+    opacity: 0.45;
+    transition: opacity 0.25s, transform 0.35s var(--ease-out);
+  }
+  .svc-index a:hover {
+    color: var(--accent);
+    padding-left: 0.85rem;
+  }
+  .svc-index a:hover :global(svg) {
+    opacity: 1;
+    transform: translateX(3px);
+  }
+
+  /* Layout */
+  .svc-wrap {
+    padding-block: clamp(3rem, 6vw, 6rem);
+  }
+  .svc-layout {
+    display: grid;
+    gap: 3rem;
+  }
+  .svc-nav {
+    display: none;
+  }
+  @media (min-width: 1100px) {
+    .svc-layout {
+      grid-template-columns: 16rem 1fr;
+      gap: clamp(3rem, 5vw, 6rem);
+    }
+    .svc-nav {
+      display: grid;
+      align-content: start;
+      gap: 0.25rem;
+      position: sticky;
+      top: calc(var(--top-offset) + 2rem);
+      align-self: start;
+    }
+  }
+  .svc-nav__title {
+    color: var(--fg-dim);
+    margin-bottom: 0.75rem;
+  }
+  .svc-nav ol {
+    display: grid;
+    margin-bottom: 1.25rem;
+    border-left: 1px solid var(--line);
+  }
+  .svc-nav ol a {
+    display: block;
+    padding: 0.6rem 0 0.6rem 1rem;
+    margin-left: -1px;
+    border-left: 2px solid transparent;
+    font-size: var(--fs-sm);
+    color: var(--fg-dim);
+    transition: color 0.25s, border-color 0.25s;
+  }
+  .svc-nav ol a .mono {
+    margin-right: 0.35rem;
+  }
+  .svc-nav ol a:hover {
+    color: var(--fg);
+  }
+  .svc-nav ol a[aria-current] {
+    color: var(--fg);
+    border-left-color: var(--accent);
+  }
+  .svc-nav ol a[aria-current] .mono {
+    color: var(--accent);
+  }
+
+  /* Service block */
+  .svc-list {
+    display: grid;
+  }
+  .svc {
+    display: grid;
+    gap: 2rem;
+    padding-block: clamp(3rem, 5vw, 5rem);
+    border-top: 1px solid var(--line);
+    scroll-margin-top: calc(var(--top-offset) + 1rem);
+  }
+  .svc:first-child {
+    border-top: 0;
+    padding-top: 0;
+  }
+  .svc__head {
+    display: grid;
+    gap: 1.25rem;
+  }
+  .svc__meta {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+  .svc__code {
+    color: var(--fg-dim);
+  }
+  .svc__title {
+    max-width: 22ch;
+    font-size: clamp(1.9rem, 1.2rem + 2.2vw, 3.2rem);
+  }
+  .svc__summary {
+    max-width: 62ch;
+  }
+  .svc__items {
+    display: grid;
+    gap: 1px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    background: var(--line);
+  }
+  @media (min-width: 760px) {
+    .svc__items {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+  .svc__item {
+    display: grid;
+    grid-template-columns: 2.5rem 1fr;
+    gap: 1rem;
+    padding: 1.5rem 1.5rem 1.6rem;
+    background: var(--bg);
+    transition: background 0.3s;
+  }
+  @media (min-width: 760px) {
+    .svc__item:last-child:nth-child(odd) {
+      grid-column: 1 / -1;
+    }
+  }
+  .svc__item:hover {
+    background: var(--surface, #141416);
+  }
+  .svc__item .h4 {
+    margin-bottom: 0.4rem;
+  }
+  .svc__pin {
+    display: grid;
+    place-items: center;
+    width: 2.1rem;
+    height: 2.1rem;
+    border-radius: 50%;
+    border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
+    color: var(--accent);
+  }
+  .svc__foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+  .svc__ctas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+  }
+  .svc__cases {
+    display: grid;
+    gap: 0.75rem;
+  }
+  .svc__cases ul {
+    display: grid;
+    gap: 0.75rem;
+  }
+  @media (min-width: 760px) {
+    .svc__cases ul {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+  .svc-case {
+    display: grid;
+    grid-template-columns: 4.5rem 1fr auto;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.6rem 1rem 0.6rem 0.6rem;
+    border: 1px solid var(--line);
+    border-radius: 1rem;
+    transition: border-color 0.3s, background 0.3s;
+  }
+  .svc-case:hover {
+    border-color: color-mix(in srgb, var(--accent) 50%, transparent);
+    background: rgba(232, 182, 62, 0.04);
+  }
+  .svc-case__img {
+    width: 4.5rem;
+    height: 3.4rem;
+    object-fit: cover;
+    border-radius: 0.6rem;
+    background: #fff;
+  }
+  .svc-case > span {
+    display: grid;
+    gap: 0.2rem;
+    font-size: var(--fs-sm);
+  }
+  .svc-case .mono {
+    color: var(--fg-dim);
+  }
+  .svc-case :global(svg) {
+    width: 1rem;
+    height: 1rem;
+    color: var(--accent);
+  }
+
+  /* Capability marquee */
+  .caps__rows {
+    display: grid;
+    gap: 0.9rem;
+    margin-top: clamp(2.5rem, 4vw, 3.5rem);
+  }
+  .caps__marquee--rev :global(.marquee__track) {
+    animation-direction: reverse;
+  }
+  .caps__tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.85rem 1.4rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    font-family: var(--font-display);
+    font-stretch: 112%;
+    font-weight: 500;
+    font-size: clamp(1rem, 0.9rem + 0.5vw, 1.35rem);
+    white-space: nowrap;
+    background: var(--bg);
+  }
+  .caps__tag::before {
+    content: '';
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    border: 1.5px solid var(--accent);
+  }
+</style>

@@ -1,0 +1,92 @@
+---
+import Icon from './Icon.astro';
+import TraceArt from './TraceArt.astro';
+import { SITE, whatsappLink } from '../config/site';
+---
+
+<section class="cta" aria-labelledby="cta-title">
+  <TraceArt seed={41} count={16} opacity={0.9} />
+  <div class="cta__glow" aria-hidden="true"></div>
+  <div class="container cta__inner">
+    <p class="eyebrow" data-reveal><span class="ref">J1</span> Start here</p>
+    <h2 id="cta-title" class="display cta__title" data-split>
+      Have a board to build — <em class="accent">or one to bring back?</em>
+    </h2>
+    <p class="lead cta__lead" data-reveal style="--d:150">
+      Share your requirement under NDA. We reply with a clear technical scope, timeline and quotation — no hidden charges.
+    </p>
+    <div class="cta__actions" data-reveal style="--d:250">
+      <a href="/contact/?inquiry=design" class="btn btn--primary btn--lg">Start a design project <Icon name="arrow" /></a>
+      <a href="/contact/?inquiry=repair" class="btn btn--ghost btn--lg"><Icon name="repair" /> Book a PCB repair</a>
+    </div>
+    <div class="cta__quick" data-reveal style="--d:350">
+      <a href={`tel:${SITE.phone.tel}`}><Icon name="phone" size={18} /> {SITE.phone.display}</a>
+      <a href={whatsappLink()} target="_blank" rel="noopener"><Icon name="whatsapp" size={18} /> WhatsApp us</a>
+      <a href={`mailto:${SITE.email.general}`}><Icon name="mail" size={18} /> {SITE.email.general}</a>
+    </div>
+  </div>
+</section>
+
+<style>
+  .cta {
+    position: relative;
+    overflow: hidden;
+    padding-block: clamp(6rem, 4rem + 8vw, 11rem);
+    background:
+      radial-gradient(ellipse 60% 70% at 50% 110%, rgba(232, 182, 62, 0.16), transparent 70%),
+      var(--ink-950);
+    border-top: 1px solid var(--line);
+    text-align: center;
+  }
+  .cta__glow {
+    position: absolute;
+    inset: auto 0 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--gold-400), transparent);
+    opacity: 0.5;
+  }
+  .cta__inner {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    gap: 1.6rem;
+  }
+  .cta__title {
+    max-width: 16ch;
+    font-size: clamp(2.4rem, 1.2rem + 5vw, 6rem);
+  }
+  .cta__lead {
+    margin-inline: auto;
+    text-align: center;
+  }
+  .cta__actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.85rem;
+    margin-top: 0.5rem;
+  }
+  .cta__quick {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.5rem 2rem;
+    margin-top: 1rem;
+    font-family: var(--font-mono);
+    font-size: var(--fs-xs);
+    letter-spacing: 0.04em;
+    color: var(--fg-dim);
+  }
+  .cta__quick a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    transition: color 0.2s;
+  }
+  .cta__quick a:hover {
+    color: var(--gold-300);
+  }
+  .cta__quick :global(svg) {
+    color: var(--gold-400);
+  }
+</style>

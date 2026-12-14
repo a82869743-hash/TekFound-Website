@@ -1,0 +1,57 @@
+---
+import '../styles/global.css';
+import SEO, { type SEOProps } from '../components/SEO.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import CtaBand from '../components/CtaBand.astro';
+import FloatingActions from '../components/FloatingActions.astro';
+import { organizationSchema, websiteSchema, breadcrumbSchema } from '../lib/schema';
+
+interface Props extends SEOProps {
+  cta?: boolean;
+  crumbs?: { name: string; path: string }[];
+}
+const { cta = true, crumbs, jsonLd = [], ...seo } = Astro.props;
+
+const schemas = [
+  organizationSchema(),
+  websiteSchema(),
+  ...(crumbs && crumbs.length > 1 ? [breadcrumbSchema(crumbs)] : []),
+  ...jsonLd,
+];
+---
+
+<!doctype html>
+<html lang="en-IN" class="no-js">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <script is:inline>
+      document.documentElement.classList.remove('no-js');
+      document.documentElement.classList.add('js');
+    </script>
+    <meta name="theme-color" content="#0b0b0d" />
+    <meta name="format-detection" content="telephone=no" />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <link rel="sitemap" type="application/xml" href="/sitemap.xml" />
+    <link rel="alternate" type="application/rss+xml" title="Tekfound System — Engineering Notes" href="/rss.xml" />
+    <SEO {...seo} jsonLd={schemas} />
+    <slot name="head" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <Header />
+    <main id="main">
+      <slot />
+    </main>
+    {cta && <CtaBand />}
+    <Footer />
+    <FloatingActions />
+    <script>
+      import '../scripts/main.ts';
+    </script>
+  </body>
+</html>

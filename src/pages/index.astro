@@ -1,0 +1,56 @@
+---
+import { getImage } from 'astro:assets';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import HeroScene from '../components/home/HeroScene.astro';
+import CapabilityMarquee from '../components/home/CapabilityMarquee.astro';
+import IntroStats from '../components/home/IntroStats.astro';
+import ServicesExplorer from '../components/home/ServicesExplorer.astro';
+import ProcessRail from '../components/home/ProcessRail.astro';
+import FeaturedWork from '../components/home/FeaturedWork.astro';
+import LabShowcase from '../components/home/LabShowcase.astro';
+import FounderSpotlight from '../components/home/FounderSpotlight.astro';
+import Testimonials from '../components/Testimonials.astro';
+import Industries from '../components/Industries.astro';
+import LatestPosts from '../components/home/LatestPosts.astro';
+import Faq from '../components/Faq.astro';
+import { SITE } from '../config/site';
+import { FAQS } from '../data/company';
+import { faqSchema, founderSchema } from '../lib/schema';
+import board from '../assets/images/work/stm32-board-cutout.png';
+
+// Preload the hero board render (LCP element)
+const sizes = [480, 760, 1000];
+const preload = await Promise.all(sizes.map((w) => getImage({ src: board, width: w, format: 'webp' })));
+const srcset = preload.map((p, i) => `${p.src} ${sizes[i]}w`).join(', ');
+---
+
+<BaseLayout
+  title={`${SITE.name} — Hardware Design, PCB Engineering & Industrial PCB Repair in Vadodara`}
+  description="Tekfound System, Makarpura GIDC Vadodara: custom hardware design, multi-layer PCB layout, SMPS & embedded design, prototyping, reverse engineering, production support and component-level industrial PCB repair."
+  keywords={[
+    'hardware design company in Vadodara',
+    'PCB design services Gujarat',
+    'multi-layer PCB layout',
+    'SMPS design',
+    'embedded hardware design',
+    'industrial PCB repair Vadodara',
+    'electronics design company India',
+    'PCB reverse engineering',
+    'Makarpura GIDC',
+  ]}
+  jsonLd={[founderSchema(), faqSchema(FAQS.slice(0, 6))]}
+>
+  <link slot="head" rel="preload" as="image" type="image/webp" imagesrcset={srcset} imagesizes="(min-width: 1024px) 520px, 80vw" fetchpriority="high" />
+  <HeroScene />
+  <CapabilityMarquee />
+  <IntroStats />
+  <ServicesExplorer />
+  <ProcessRail />
+  <FeaturedWork />
+  <LabShowcase />
+  <FounderSpotlight />
+  <Testimonials />
+  <Industries />
+  <LatestPosts />
+  <Faq faqs={FAQS.slice(0, 6)} refCode="U12" />
+</BaseLayout>

@@ -1,0 +1,85 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Icon from '../components/Icon.astro';
+import TraceArt from '../components/TraceArt.astro';
+import { NAV } from '../config/site';
+---
+
+<BaseLayout title="Page not found | Tekfound System" description="The page you are looking for could not be found." noindex cta={false}>
+  <section class="nf">
+    <TraceArt seed={404} count={14} opacity={0.6} />
+    <div class="container nf__inner">
+      <p class="eyebrow"><span class="ref">E404</span> Open circuit detected</p>
+      <h1 class="nf__code" aria-label="Error 404">4<span class="nf__via" aria-hidden="true"></span>4</h1>
+      <p class="h3">This trace doesn’t lead <em class="accent">anywhere.</em></p>
+      <p class="lead">The page may have moved, or the link may be broken. Let’s route you back to a working node.</p>
+      <div class="nf__actions">
+        <a href="/" class="btn btn--primary">Back to home <Icon name="arrow" /></a>
+        <a href="/contact/" class="btn btn--ghost">Contact us</a>
+      </div>
+      <ul class="nf__links">
+        {NAV.slice(1).map((n) => <li><a href={n.href}>{n.label}</a></li>)}
+      </ul>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .nf {
+    position: relative;
+    overflow: hidden;
+    min-height: 100svh;
+    display: grid;
+    align-items: center;
+    padding-top: var(--top-offset);
+    padding-bottom: 4rem;
+  }
+  .nf__inner {
+    position: relative;
+    display: grid;
+    gap: 1.25rem;
+    justify-items: center;
+    text-align: center;
+  }
+  .nf__code {
+    display: flex;
+    align-items: center;
+    font-family: var(--font-display);
+    font-stretch: 125%;
+    font-weight: 800;
+    font-size: clamp(7rem, 4rem + 14vw, 16rem);
+    line-height: 0.9;
+    color: transparent;
+    -webkit-text-stroke: 2px var(--accent);
+  }
+  .nf__via {
+    width: 0.62em;
+    height: 0.62em;
+    margin-inline: 0.04em;
+    border-radius: 50%;
+    border: 0.09em solid var(--accent);
+    box-shadow: 0 0 40px rgba(232, 182, 62, 0.35), inset 0 0 30px rgba(232, 182, 62, 0.25);
+  }
+  .nf .lead {
+    max-width: 44ch;
+  }
+  .nf__actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.75rem;
+    margin-top: 0.5rem;
+  }
+  .nf__links {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.5rem 1.5rem;
+    margin-top: 2rem;
+    font-size: var(--fs-sm);
+    color: var(--fg-dim);
+  }
+  .nf__links a:hover {
+    color: var(--accent);
+  }
+</style>

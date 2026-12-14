@@ -1,0 +1,389 @@
+---
+/**
+ * Home hero — a sticky, scroll-driven scene. The 6-layer board explodes as the
+ * visitor scrolls (inspired by the "assemble the hardware with your scroll wheel"
+ * reference), while the headline hands over to the "anatomy" narrative.
+ */
+import PcbStack from '../PcbStack.astro';
+import Icon from '../Icon.astro';
+import TraceArt from '../TraceArt.astro';
+import { SITE } from '../../config/site';
+---
+
+<section class="hero" data-scroll-scene aria-labelledby="hero-title">
+  <div class="hero__sticky" data-tilt>
+    <div class="hero__bg bg-grid bg-grid--fade" aria-hidden="true"></div>
+    <TraceArt seed={9} count={18} opacity={0.85} />
+    <div class="hero__halo" aria-hidden="true"></div>
+    <p class="hero__word" aria-hidden="true">ENGINEERED</p>
+
+    <div class="container hero__grid">
+      <!-- Phase A: headline -->
+      <div class="hero__copy hero__copy--a">
+        <p class="eyebrow hero__eyebrow" data-reveal>
+          <span class="ref">U0</span> Hardware design · PCB engineering · Industrial repair
+        </p>
+        <h1 id="hero-title" class="display hero__title" data-split>
+          Our vision is to fulfill our <em class="accent">customers’ vision.</em>
+        </h1>
+        <p class="lead hero__lead" data-reveal style="--d:350">
+          {SITE.name} engineers dependable industrial electronics — from calculation-backed schematics and
+          multi-layer PCB layout to validated prototypes, production support and component-level repair.
+        </p>
+        <div class="hero__actions" data-reveal style="--d:480">
+          <a href="/contact/" class="btn btn--primary btn--lg">Discuss your project <Icon name="arrow" /></a>
+          <a href="/portfolio/" class="btn btn--ghost btn--lg">View case studies</a>
+        </div>
+        <ul class="hero__trust" role="list" data-reveal style="--d:600">
+          <li><b>12+</b> years hands-on</li>
+          <li><Icon name="shield" size={16} /> NDA-protected</li>
+          <li><Icon name="pin" size={16} /> Makarpura GIDC, Vadodara</li>
+        </ul>
+      </div>
+
+      <!-- Phase B: anatomy narrative -->
+      <div class="hero__copy hero__copy--b" aria-hidden="true">
+        <p class="eyebrow"><span class="ref">U3</span> Anatomy of a Tekfound board</p>
+        <p class="h2 hero__b-title">Every layer <em class="accent">has a job.</em></p>
+        <p class="lead">
+          Dedicated ground and power reference planes, surge-protected field I/O and thermally balanced copper —
+          engineered for noise immunity, EMC and years of factory-floor duty.
+        </p>
+        <ul class="hero__legend" role="list">
+          <li class="chip chip--gold">L1 Signal</li>
+          <li class="chip">L2 GND</li>
+          <li class="chip">L3 Signal</li>
+          <li class="chip">L4 Power</li>
+          <li class="chip">L5 GND</li>
+          <li class="chip">L6 Signal</li>
+        </ul>
+        <a href="/portfolio/stm32-industrial-master-controller/" class="link-arrow" tabindex="-1">Explore the 6-layer case study <Icon name="arrow" /></a>
+      </div>
+
+      <div class="hero__visual">
+        <PcbStack />
+      </div>
+    </div>
+
+    <aside class="hero__spec" aria-label="Featured build">
+      <p class="hero__spec-k mono"><span class="dot"></span> Featured build · 03</p>
+      <p class="hero__spec-t">STM32 Master Controller</p>
+      <dl>
+        <div><dt>Stack-up</dt><dd>6-layer</dd></div>
+        <div><dt>Field I/O</dt><dd>MOV · TVS · PPTC</dd></div>
+        <div><dt>Logging</dt><dd>microSD + RTC</dd></div>
+      </dl>
+    </aside>
+
+    <div class="hero__cue" aria-hidden="true">
+      <span class="hero__cue-line"></span>
+      <span class="mono">Scroll to explode the stack</span>
+    </div>
+  </div>
+</section>
+
+<style>
+  .hero {
+    --p: 0;
+    position: relative;
+    height: 250vh;
+    background: var(--ink-900);
+  }
+  @media (max-width: 760px) {
+    .hero {
+      height: 210vh;
+    }
+  }
+  .hero__sticky {
+    --explode: clamp(0, (var(--p) - 0.1) / 0.5, 1);
+    --fadeA: clamp(0, 1 - (var(--p) - 0.16) / 0.2, 1);
+    --fadeB: clamp(0, (var(--p) - 0.42) / 0.18, 1);
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    height: 100svh;
+    min-height: 640px;
+    overflow: hidden;
+    display: grid;
+    align-items: center;
+  }
+  .hero__bg {
+    position: absolute;
+    inset: 0;
+    opacity: 0.55;
+  }
+  .hero__halo {
+    position: absolute;
+    right: -8vw;
+    top: 50%;
+    width: 70vw;
+    height: 70vw;
+    max-width: 1100px;
+    max-height: 1100px;
+    transform: translateY(-50%);
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(232, 182, 62, 0.2), rgba(232, 182, 62, 0.05) 55%, transparent);
+    pointer-events: none;
+  }
+  .hero__word {
+    position: absolute;
+    left: 0;
+    bottom: 4%;
+    font-family: var(--font-display);
+    font-stretch: 125%;
+    font-weight: 800;
+    font-size: clamp(5rem, 16vw, 17rem);
+    line-height: 0.8;
+    letter-spacing: -0.04em;
+    white-space: nowrap;
+    color: transparent;
+    -webkit-text-stroke: 1px rgba(232, 182, 62, 0.13);
+    transform: translateX(calc(4vw - var(--p) * 38vw));
+    pointer-events: none;
+    user-select: none;
+  }
+  .hero__grid {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr;
+    align-items: center;
+    padding-top: var(--top-offset);
+    height: 100%;
+  }
+  @media (min-width: 1024px) {
+    .hero__grid {
+      grid-template-columns: 1.08fr 0.92fr;
+      gap: 2rem;
+    }
+  }
+  .hero__copy {
+    grid-area: 1 / 1;
+    display: grid;
+    gap: 1.6rem;
+    justify-items: start;
+    align-self: center;
+    z-index: 2;
+  }
+  .hero__copy--a {
+    opacity: var(--fadeA);
+    transform: translate3d(0, calc((1 - var(--fadeA)) * -60px), 0);
+    pointer-events: auto;
+  }
+  .hero__copy--b {
+    opacity: var(--fadeB);
+    transform: translate3d(0, calc((1 - var(--fadeB)) * 50px), 0);
+    pointer-events: none;
+    max-width: min(27rem, 34vw);
+  }
+  .hero__legend {
+    display: none;
+  }
+  @media (max-width: 1023px) {
+    .hero__copy--b {
+      max-width: none;
+    }
+    .hero__legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+    }
+  }
+  .hero[data-phase='b'] .hero__copy--b {
+    pointer-events: auto;
+  }
+  .hero__title {
+    max-width: 13.5ch;
+    font-size: clamp(2.6rem, 0.9rem + 4.9vw, 6.1rem);
+  }
+  .hero__title :global(.accent) {
+    white-space: nowrap;
+  }
+  .hero__lead {
+    max-width: 50ch;
+  }
+  .hero__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+  .hero__trust {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem 1.5rem;
+    padding: 0;
+    list-style: none;
+    font-size: var(--fs-sm);
+    color: var(--fg-dim);
+  }
+  .hero__trust li {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+  }
+  .hero__trust b {
+    color: var(--gold-400);
+    font-family: var(--font-display);
+    font-stretch: 115%;
+  }
+  .hero__trust :global(svg) {
+    color: var(--gold-400);
+  }
+  .hero__b-title {
+    font-size: clamp(2.2rem, 1.4rem + 3.2vw, 4.4rem);
+  }
+  .hero__visual {
+    display: grid;
+    place-items: center;
+    grid-area: 1 / 1;
+    z-index: 1;
+    transform: translate3d(0, calc(var(--explode) * -4vh), 0);
+  }
+  @media (min-width: 1024px) {
+    .hero__visual {
+      grid-area: 1 / 2;
+      transform: translate3d(calc(var(--explode) * -14vw), calc(var(--explode) * -1vh), 0)
+        scale(calc(1 - var(--explode) * 0.2));
+    }
+  }
+  .hero__spec {
+    position: absolute;
+    right: var(--gutter);
+    top: calc(var(--top-offset) + 1.25rem);
+    z-index: 3;
+    width: 250px;
+    padding: 1rem 1.1rem;
+    border-radius: 16px;
+    border: 1px solid var(--line-2);
+    background: rgba(12, 12, 14, 0.72);
+    backdrop-filter: blur(14px);
+    opacity: var(--fadeA);
+    transform: translateY(calc((1 - var(--fadeA)) * 20px));
+  }
+  .hero__spec-k {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: var(--fs-micro);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--gold-400);
+  }
+  .hero__spec-k .dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--gold-400);
+    box-shadow: 0 0 10px var(--gold-400);
+  }
+  .hero__spec-t {
+    margin: 0.35rem 0 0.75rem;
+    font-family: var(--font-display);
+    font-stretch: 110%;
+    font-weight: 600;
+    font-size: 1.05rem;
+  }
+  .hero__spec dl {
+    display: grid;
+    gap: 0.35rem;
+    font-size: var(--fs-xs);
+  }
+  .hero__spec dl div {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-top: 0.35rem;
+    border-top: 1px solid var(--line);
+  }
+  .hero__spec dt {
+    font-family: var(--font-mono);
+    color: var(--fg-mute);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-size: var(--fs-micro);
+  }
+  .hero__spec dd {
+    margin: 0;
+    color: var(--fg);
+  }
+  .hero__cue {
+    position: absolute;
+    left: 50%;
+    bottom: 1.5rem;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-size: var(--fs-micro);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--fg-mute);
+    opacity: calc(1 - var(--p) * 8);
+  }
+  .hero__cue-line {
+    width: 1px;
+    height: 34px;
+    background: linear-gradient(var(--gold-400), transparent);
+    animation: cue 2s var(--ease-in-out) infinite;
+    transform-origin: top;
+  }
+  @keyframes cue {
+    0% {
+      transform: scaleY(0);
+    }
+    50% {
+      transform: scaleY(1);
+    }
+    100% {
+      transform: scaleY(1);
+      opacity: 0;
+    }
+  }
+
+  @media (max-width: 1023px) {
+    .hero__sticky {
+      align-items: stretch;
+    }
+    .hero__grid {
+      grid-template-rows: 1fr auto;
+      padding-bottom: 2rem;
+    }
+    .hero__visual {
+      grid-area: 1 / 1;
+      align-self: center;
+      margin-top: 1rem;
+    }
+    .hero__copy {
+      grid-area: 2 / 1;
+    }
+    .hero__copy--a {
+      gap: 1.1rem;
+    }
+    .hero__title {
+      font-size: clamp(2.3rem, 1.2rem + 6vw, 4rem);
+    }
+    .hero__lead {
+      display: none;
+    }
+    .hero__spec,
+    .hero__cue {
+      display: none;
+    }
+  }
+  @media (max-width: 1023px) and (min-height: 820px) {
+    .hero__lead {
+      display: block;
+      font-size: 1rem;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .hero {
+      height: auto;
+    }
+    .hero__sticky {
+      position: relative;
+      --explode: 0.35;
+      --fadeA: 1;
+      --fadeB: 0;
+    }
+  }
+</style>

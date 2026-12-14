@@ -1,0 +1,69 @@
+---
+import Icon from './Icon.astro';
+import SectionHead from './SectionHead.astro';
+import { INDUSTRIES } from '../data/services';
+interface Props {
+  refCode?: string;
+}
+const { refCode = 'U9' } = Astro.props;
+---
+
+<section class="ind section" aria-labelledby="ind-title">
+  <div class="container">
+    <SectionHead refCode={refCode} label="Industries we serve" title="Built for environments" accent="that don’t forgive." id="ind-title" align="split" lead="Surges, ground loops, heat, dust and 24×7 duty cycles — we design and repair for the conditions your hardware actually lives in." />
+    <ul role="list" class="ind__grid">
+      {
+        INDUSTRIES.map((it, i) => (
+          <li class="ind__card fiducials" data-reveal data-spotlight style={`--d:${i * 70}`}>
+            <span class="icon-badge">
+              <Icon name={it.icon} />
+            </span>
+            <h3 class="h4">{it.title}</h3>
+            <p>{it.text}</p>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</section>
+
+<style>
+  .ind {
+    background: var(--ink-900);
+  }
+  .ind__grid {
+    display: grid;
+    gap: 1px;
+    border-radius: var(--radius-xl);
+    overflow: hidden;
+    border: 1px solid var(--line);
+    background: var(--line);
+  }
+  @media (min-width: 640px) {
+    .ind__grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+  @media (min-width: 1024px) {
+    .ind__grid {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+  .ind__card {
+    position: relative;
+    display: grid;
+    align-content: start;
+    gap: 1rem;
+    padding: 2.25rem 2rem;
+    background: var(--ink-900);
+    color: var(--fg-dim);
+    transition: background-color 0.4s;
+  }
+  .ind__card:hover {
+    background: var(--ink-850);
+  }
+  .ind__card h3 {
+    color: var(--fg);
+    margin-top: 0.5rem;
+  }
+</style>

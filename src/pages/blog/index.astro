@@ -1,0 +1,145 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageHero from '../../components/PageHero.astro';
+import BlogCard from '../../components/BlogCard.astro';
+import Icon from '../../components/Icon.astro';
+import { getPosts, slugify } from '../../lib/blog';
+import { SITE } from '../../config/site';
+
+const posts = await getPosts();
+const featured = posts.find((p) => p.data.featured) ?? posts[0];
+const rest = posts.filter((p) => p.id !== featured.id);
+const categories = [...new Set(posts.map((p) => p.data.category))];
+const crumbs = [
+  { name: 'Home', path: '/' },
+  { name: 'Blog', path: '/blog/' },
+];
+
+const schema = {
+  '@context': 'https://schema.org',
+  '@type': 'Blog',
+  name: 'Tekfound System — Engineering Notes',
+  url: `${SITE.url}/blog/`,
+  publisher: { '@id': `${SITE.url}/#organization` },
+  blogPost: posts.map((p) => ({
+    '@type': 'BlogPosting',
+    headline: p.data.title,
+    url: `${SITE.url}/blog/${p.id}/`,
+    datePublished: p.data.pubDate.toISOString(),
+  })),
+};
+---
+
+<BaseLayout
+  title="Engineering Notes — Blog on PCB Design, SMPS, EMC & Industrial PCB Repair | Tekfound System"
+  description="Practical engineering articles from Tekfound System, Vadodara: SMPS and power electronics, multi-layer PCB stack-ups and EMC, industrial I/O protection, DFM, component obsolescence and PCB repair."
+  keywords={[
+    'PCB design blog',
+    'SMPS design article',
+    'EMC PCB stackup',
+    'industrial PCB repair guide',
+    'DFM checklist PCB',
+    'component obsolescence',
+    'electronics engineering blog India',
+  ]}
+  crumbs={crumbs}
+  jsonLd={[schema]}
+>
+  <PageHero
+    refCode="B1"
+    label="Engineering notes"
+    title="Notes from"
+    accent="the lab bench."
+    lead="Practical articles on power electronics, PCB design, EMC, industrial repair and keeping hardware manufacturable — written by the engineers who do the work."
+    crumbs={crumbs}
+    seed={61}
+    compact
+  >
+    <Fragment slot="actions">
+      <a href="/rss.xml" class="btn btn--ghost btn--sm"><Icon name="wave" /> RSS feed</a>
+    </Fragment>
+  </PageHero>
+
+  <section class="section blog-idx">
+    <div class="container">
+      <div class="blog-feat">
+        <p class="eyebrow" data-reveal><span class="ref">B2</span> Featured article</p>
+        <BlogCard post={featured} large />
+      </div>
+
+      <div class="blog-bar">
+        <h2 class="h3" id="all-title">All articles</h2>
+        <div class="blog-filters" data-filter-group="#blog-grid" role="group" aria-label="Filter by category">
+          <button type="button" data-filter="all" aria-pressed="true">All</button>
+          {
+            categories.map((c) => (
+              <button type="button" data-filter={slugify(c)} aria-pressed="false">
+                {c}
+              </button>
+            ))
+          }
+        </div>
+      </div>
+
+      <div class="blog-grid" id="blog-grid" aria-labelledby="all-title">
+        {rest.map((p, i) => <BlogCard post={p} index={i % 3} />)}
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .blog-feat {
+    display: grid;
+    gap: 1.5rem;
+  }
+  .blog-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.25rem;
+    margin-top: clamp(4rem, 7vw, 6.5rem);
+    margin-bottom: 2rem;
+    padding-bottom: 1.5rem;
+    border-bottom: 1px solid var(--line);
+  }
+  .blog-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .blog-filters button {
+    padding: 0.5rem 0.95rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    font-size: var(--fs-sm);
+    color: var(--fg-dim);
+    transition: color 0.25s, border-color 0.25s, background 0.25s;
+  }
+  .blog-filters button:hover {
+    color: var(--fg);
+  }
+  .blog-filters button[aria-pressed='true'] {
+    color: #1a1407;
+    border-color: transparent;
+    background: var(--gold-grad);
+  }
+  .blog-grid {
+    display: grid;
+    gap: 1.25rem;
+  }
+  @media (min-width: 680px) {
+    .blog-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+  @media (min-width: 1100px) {
+    .blog-grid {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+  .blog-grid :global([hidden]) {
+    display: none;
+  }
+</style>

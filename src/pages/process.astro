@@ -1,0 +1,386 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHero from '../components/PageHero.astro';
+import SectionHead from '../components/SectionHead.astro';
+import Icon from '../components/Icon.astro';
+import Faq from '../components/Faq.astro';
+import { PROCESS_INTRO, DESIGN_PROCESS, REPAIR_PROCESS, PROCESS_PROMISES } from '../data/process';
+import { FAQS } from '../data/company';
+import { faqSchema } from '../lib/schema';
+
+const crumbs = [
+  { name: 'Home', path: '/' },
+  { name: 'Process', path: '/process/' },
+];
+
+const TRACKS = [
+  {
+    id: 'design-process',
+    ref: 'P2',
+    label: 'Custom product design',
+    title: 'Concept to',
+    accent: 'validated hardware.',
+    lead: 'Six milestone-driven stages take a requirement from NDA and feasibility through schematics, layout, prototypes and lab validation to production-ready files.',
+    steps: DESIGN_PROCESS,
+    icon: 'chip',
+    cta: { href: '/contact/?inquiry=design', label: 'Start a design project' },
+    deliver: ['Calculation-backed schematics', 'Gerber, BOM & assembly package', 'Bench validation report with waveforms', 'Production-ready documentation'],
+    paper: false,
+  },
+  {
+    id: 'repair-process',
+    ref: 'P3',
+    label: 'Industrial PCB repair',
+    title: 'Intake to',
+    accent: 'warranty handover.',
+    lead: 'Five transparent steps for component-level repair — no major part is replaced before you approve the quotation, and nothing leaves the lab untested.',
+    steps: REPAIR_PROCESS,
+    icon: 'repair',
+    cta: { href: '/contact/?inquiry=repair', label: 'Book a PCB repair' },
+    deliver: ['Component-level fault report', 'Transparent repair quotation', 'Load & burn-in tested board', 'Service report with repair warranty'],
+    paper: true,
+  },
+];
+
+const howToSchemas = TRACKS.map((t) => ({
+  '@context': 'https://schema.org',
+  '@type': 'HowTo',
+  name: `${t.label} process at Tekfound System`,
+  description: t.lead,
+  step: t.steps.map((s, i) => ({ '@type': 'HowToStep', position: i + 1, name: s.title, text: s.text })),
+}));
+const faqs = [FAQS[0], FAQS[1], FAQS[3], FAQS[4]];
+---
+
+<BaseLayout
+  title="Working Process — Hardware Design & Industrial PCB Repair Workflow | Tekfound System"
+  description="How Tekfound System works: a 6-step NDA-protected hardware design process from feasibility to production files, and a 5-step component-level industrial PCB repair process with load testing and warranty."
+  keywords={[
+    'hardware design process',
+    'PCB design workflow',
+    'NDA hardware design',
+    'DFM review',
+    'prototype validation',
+    'industrial PCB repair process',
+    'burn-in testing',
+    'electronics product development Vadodara',
+  ]}
+  crumbs={crumbs}
+  jsonLd={[...howToSchemas, faqSchema(faqs)]}
+>
+  <PageHero
+    refCode="P1"
+    label="Working process"
+    title="A disciplined, transparent workflow"
+    accent="from concept to validated hardware."
+    lead={PROCESS_INTRO.text}
+    crumbs={crumbs}
+    seed={37}
+  >
+    <div slot="aside" class="tracks">
+      {
+        TRACKS.map((t) => (
+          <a href={`#${t.id}`} class="track" data-spotlight>
+            <span class="icon-badge">
+              <Icon name={t.icon} />
+            </span>
+            <span class="track__body">
+              <span class="mono xs">{t.steps.length} steps</span>
+              <strong>{t.label}</strong>
+            </span>
+            <Icon name="arrow" />
+          </a>
+        ))
+      }
+    </div>
+  </PageHero>
+
+  {
+    TRACKS.map((t, ti) => (
+      <>
+        <section class:list={['section track-sec', t.paper && 'theme-paper']} id={t.id} aria-labelledby={`${t.id}-title`}>
+          <div class="container track-sec__grid">
+            <div class="track-sec__side">
+              <SectionHead refCode={t.ref} label={t.label} title={t.title} accent={t.accent} id={`${t.id}-title`} lead={t.lead} />
+              <div class="deliver" data-reveal>
+                <p class="label">What you receive</p>
+                <ul>
+                  {t.deliver.map((d) => (
+                    <li>
+                      <Icon name="check" /> {d}
+                    </li>
+                  ))}
+                </ul>
+                <a href={t.cta.href} class="btn btn--primary">
+                  {t.cta.label} <Icon name="arrow" />
+                </a>
+              </div>
+            </div>
+
+            <div class="tl" data-scroll-scene="line">
+              <span class="tl__rail" aria-hidden="true">
+                <span class="tl__fill" />
+              </span>
+              <ol class="tl__list">
+              {t.steps.map((s, i) => (
+                <li class="tl__step" data-reveal style={`--d:${Math.min(i, 2) * 60}`}>
+                  <span class="tl__node" aria-hidden="true">
+                    <span />
+                  </span>
+                  <div class="tl__card">
+                    <div class="tl__top">
+                      <span class="tl__no">{s.no}</span>
+                      <span class="mono xs tl__of">
+                        Step {s.no} / {String(t.steps.length).padStart(2, '0')}
+                      </span>
+                    </div>
+                    <h3 class="h3 tl__title">{s.title}</h3>
+                    <p class="tl__text">{s.text}</p>
+                    <ul class="cluster">
+                      {s.tags.map((tag) => (
+                        <li class="chip">{tag}</li>
+                      ))}
+                    </ul>
+                  </div>
+                </li>
+              ))}
+              </ol>
+            </div>
+          </div>
+        </section>
+
+        {ti === 0 && (
+          <section class="section theme-paper promises" aria-labelledby="promises-title">
+            <div class="container">
+              <SectionHead
+                refCode="P4"
+                label="On every engagement"
+                title="Three things you"
+                accent="can always count on."
+                id="promises-title"
+                align="center"
+              />
+              <ul class="promises__grid">
+                {PROCESS_PROMISES.map((p, i) => (
+                  <li class="promise fiducials" data-reveal style={`--d:${i * 100}`}>
+                    <span class="promise__no mono xs">0{i + 1}</span>
+                    <span class="icon-badge">
+                      <Icon name={p.icon} />
+                    </span>
+                    <h3 class="h3">{p.title}</h3>
+                    <p class="muted">{p.text}</p>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </section>
+        )}
+      </>
+    ))
+  }
+
+  <Faq faqs={faqs} refCode="P5" paper={false} />
+</BaseLayout>
+
+<style>
+  /* Hero track switch */
+  .tracks {
+    display: grid;
+    gap: 0.75rem;
+  }
+  .track {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem 1.25rem 1rem 1rem;
+    border: 1px solid var(--line);
+    border-radius: 1.1rem;
+    background: rgba(255, 255, 255, 0.03);
+    backdrop-filter: blur(8px);
+    transition: border-color 0.3s, transform 0.4s var(--ease-out);
+  }
+  .track:hover {
+    border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+    transform: translateY(-2px);
+  }
+  .track__body {
+    display: grid;
+    gap: 0.15rem;
+  }
+  .track__body .mono {
+    color: var(--accent);
+  }
+  .track > :global(svg) {
+    width: 1.1rem;
+    height: 1.1rem;
+    color: var(--accent);
+  }
+
+  /* Track section */
+  .track-sec {
+    scroll-margin-top: var(--top-offset);
+  }
+  .track-sec__grid {
+    display: grid;
+    gap: clamp(3rem, 5vw, 5rem);
+  }
+  @media (min-width: 1024px) {
+    .track-sec__grid {
+      grid-template-columns: 0.85fr 1.15fr;
+      align-items: start;
+    }
+    .track-sec__side {
+      position: sticky;
+      top: calc(var(--top-offset) + 2.5rem);
+    }
+  }
+  .track-sec__side {
+    display: grid;
+    gap: 2.5rem;
+  }
+  .deliver {
+    display: grid;
+    gap: 1rem;
+    justify-items: start;
+    padding: 1.5rem;
+    border: 1px dashed var(--line);
+    border-radius: 1.25rem;
+  }
+  .deliver ul {
+    display: grid;
+    gap: 0.6rem;
+    margin-bottom: 0.5rem;
+  }
+  .deliver li {
+    display: flex;
+    gap: 0.6rem;
+    align-items: flex-start;
+    font-size: var(--fs-sm);
+  }
+  .deliver :global(svg) {
+    flex: none;
+    width: 1.1rem;
+    height: 1.1rem;
+    margin-top: 0.1em;
+    color: var(--accent);
+  }
+
+  /* Timeline */
+  .tl {
+    --p: 0;
+    position: relative;
+    padding-left: 3rem;
+  }
+  .tl__list {
+    display: grid;
+    gap: 1.25rem;
+  }
+  .tl__rail {
+    position: absolute;
+    left: 0.95rem;
+    top: 1.5rem;
+    bottom: 1.5rem;
+    width: 2px;
+    background: var(--line);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .tl__fill {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, var(--gold-300, #f2cf72), var(--accent));
+    transform-origin: top;
+    transform: scaleY(var(--p));
+    box-shadow: 0 0 12px var(--accent);
+  }
+  .tl__step {
+    position: relative;
+  }
+  .tl__node {
+    position: absolute;
+    left: -3rem;
+    top: 1.75rem;
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    background: var(--bg);
+    border: 1px solid var(--line-2, var(--line));
+  }
+  .tl__node span {
+    width: 0.6rem;
+    height: 0.6rem;
+    border-radius: 50%;
+    border: 2px solid var(--accent);
+  }
+  .tl__card {
+    display: grid;
+    gap: 0.9rem;
+    padding: clamp(1.4rem, 1rem + 1.2vw, 2rem);
+    border: 1px solid var(--line);
+    border-radius: 1.25rem;
+    background: var(--surface, rgba(255, 255, 255, 0.02));
+    transition: border-color 0.35s, transform 0.5s var(--ease-out);
+  }
+  .tl__step:hover .tl__card {
+    border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+    transform: translateX(4px);
+  }
+  .tl__top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+  }
+  .tl__no {
+    font-family: var(--font-display);
+    font-stretch: 125%;
+    font-weight: 700;
+    font-size: clamp(2.4rem, 1.8rem + 1.8vw, 3.4rem);
+    line-height: 0.85;
+    color: transparent;
+    -webkit-text-stroke: 1.2px var(--accent);
+  }
+  .tl__of {
+    color: var(--fg-dim);
+  }
+  .tl__title {
+    font-size: clamp(1.25rem, 1.05rem + 0.7vw, 1.6rem);
+  }
+  .tl__text {
+    color: var(--fg-dim);
+    max-width: 62ch;
+  }
+
+  /* Promises */
+  .promises__grid {
+    display: grid;
+    gap: 1rem;
+    margin-top: clamp(2.5rem, 4vw, 4rem);
+  }
+  @media (min-width: 900px) {
+    .promises__grid {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+  .promise {
+    position: relative;
+    display: grid;
+    align-content: start;
+    gap: 1rem;
+    padding: 2.25rem 2rem;
+    border: 1px solid var(--line);
+    border-radius: 1.25rem;
+    background: var(--surface, transparent);
+  }
+  .promise__no {
+    position: absolute;
+    top: 1.5rem;
+    right: 1.75rem;
+    color: var(--fg-dim);
+  }
+  .promise .icon-badge {
+    margin-bottom: 1rem;
+  }
+</style>

@@ -1,0 +1,24 @@
+{
+  "name": "tekfound-website",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Official website of Tekfound System \u2014 hardware design, multi-layer PCB engineering and industrial PCB repair, Vadodara.",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check": "astro check",
+    "brochure": "node scripts/make-brochure.mjs"
+  },
+  "engines": {
+    "node": ">=22.23.4"
+  },
+  "dependencies": {
+    "@fontsource-variable/archivo": "^5.3.1",
+    "@fontsource-variable/geist": "^5.3.1",
+    "@fontsource-variable/geist-mono": "^5.3.1",
+    "@fontsource/instrument-serif": "^5.3.1",
+    "astro": "^7.5.1"
+  }
+}

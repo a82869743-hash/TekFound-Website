@@ -1,0 +1,404 @@
+---
+import { Image, getImage } from 'astro:assets';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHero from '../components/PageHero.astro';
+import Icon from '../components/Icon.astro';
+import { GALLERY, GALLERY_INTRO, VIDEOS, type GalleryCategory } from '../data/gallery';
+import { SITE } from '../config/site';
+
+const crumbs = [
+  { name: 'Home', path: '/' },
+  { name: 'Gallery', path: '/gallery/' },
+];
+const CATS: GalleryCategory[] = ['Lab & Rework', 'Test Instruments', 'Hardware', 'Design Desk'];
+const slug = (c: string) => c.toLowerCase().replace(/[^a-z]+/g, '-');
+
+const photos = await Promise.all(
+  GALLERY.map(async (g) => ({ ...g, full: await getImage({ src: g.src, width: 1800, format: 'webp' }) })),
+);
+
+const schema = {
+  '@context': 'https://schema.org',
+  '@type': 'ImageGallery',
+  name: 'Tekfound System lab & hardware gallery',
+  description: GALLERY_INTRO,
+  url: `${SITE.url}/gallery/`,
+  image: photos.map((p) => ({
+    '@type': 'ImageObject',
+    contentUrl: new URL(p.full.src, SITE.url).href,
+    name: p.title,
+    caption: p.caption,
+  })),
+  video: VIDEOS.map((v) => ({
+    '@type': 'VideoObject',
+    name: v.title,
+    description: v.caption,
+    thumbnailUrl: new URL(v.poster, SITE.url).href,
+    contentUrl: new URL(v.src, SITE.url).href,
+    uploadDate: '2026-12-01',
+  })),
+};
+---
+
+<BaseLayout
+  title="Gallery — R&D Lab, Test Instruments & Custom Electronics Hardware | Tekfound System"
+  description={`${GALLERY_INTRO} Photos and videos from our Makarpura GIDC, Vadodara electronics lab.`}
+  keywords={['electronics lab Vadodara', 'PCB rework lab', 'oscilloscope testing', 'PCB inspection microscope', 'custom electronics hardware', 'Tekfound gallery']}
+  crumbs={crumbs}
+  jsonLd={[schema]}
+>
+  <PageHero
+    refCode="G1"
+    label="Photos & videos"
+    title="A closer look"
+    accent="inside our lab."
+    lead={GALLERY_INTRO}
+    crumbs={crumbs}
+    seed={53}
+    compact
+  >
+    <Fragment slot="actions">
+      <a href="#videos" class="btn btn--primary"><Icon name="play" /> Watch videos</a>
+      <a href="#photos" class="btn btn--ghost"><Icon name="image" /> Browse photos</a>
+    </Fragment>
+  </PageHero>
+
+  <!-- Videos -->
+  <section class="section gl-videos" id="videos" aria-labelledby="videos-title">
+    <div class="container">
+      <div class="gl-head">
+        <p class="eyebrow" data-reveal><span class="ref">G2</span> Videos</p>
+        <h2 class="h2" id="videos-title" data-split>Lab <em class="accent">in motion.</em></h2>
+      </div>
+      <div class="gl-videos__grid">
+        {
+          VIDEOS.map((v, i) => (
+            <a
+              href={v.src}
+              class:list={['vcard', i === 0 && 'vcard--lead']}
+              data-lightbox="video"
+              data-group="gallery-video"
+              data-poster={v.poster}
+              data-caption={`${v.title} — ${v.caption}`}
+              data-reveal
+              style={`--d:${i * 120}`}
+            >
+              <video src={v.src} poster={v.poster} muted loop playsinline preload="none" data-autoplay aria-hidden="true" tabindex="-1" />
+              <span class="vcard__shade" />
+              <span class="vcard__play" aria-hidden="true">
+                <Icon name="play" />
+              </span>
+              <span class="vcard__meta">
+                <span class="mono xs">
+                  VID {String(i + 1).padStart(2, '0')} · {v.duration}
+                </span>
+                <strong class="h3">{v.title}</strong>
+                <span class="vcard__cap">{v.caption}</span>
+              </span>
+            </a>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <!-- Photos -->
+  <section class="section section--flush-top gl-photos" id="photos" aria-labelledby="photos-title">
+    <div class="container">
+      <div class="gl-head gl-head--split">
+        <div>
+          <p class="eyebrow" data-reveal><span class="ref">G3</span> Photos</p>
+          <h2 class="h2" id="photos-title" data-split>Benches, instruments <em class="accent">& builds.</em></h2>
+        </div>
+        <div class="gl-filters" data-filter-group="#gl-grid" role="group" aria-label="Filter photos">
+          <button type="button" data-filter="all" aria-pressed="true">All <span>{photos.length}</span></button>
+          {
+            CATS.map((c) => (
+              <button type="button" data-filter={slug(c)} aria-pressed="false">
+                {c} <span>{photos.filter((p) => p.category === c).length}</span>
+              </button>
+            ))
+          }
+        </div>
+      </div>
+
+      <ul class="gl-grid" id="gl-grid">
+        {
+          photos.map((p, i) => (
+            <li class:list={['gl-item', p.layout && `gl-item--${p.layout}`]} data-cat={slug(p.category)} data-reveal style={`--d:${(i % 3) * 80}`}>
+              <a href={p.full.src} data-lightbox="image" data-group="gallery" data-caption={`${p.title} — ${p.caption}`}>
+                <Image
+                  src={p.src}
+                  alt={p.alt}
+                  widths={[400, 700, 1000]}
+                  sizes={p.layout === 'wide' ? '(min-width: 1024px) 64vw, 92vw' : '(min-width: 1024px) 32vw, (min-width: 640px) 46vw, 92vw'}
+                />
+                <span class="gl-item__meta">
+                  <span class="mono xs">
+                    {String(i + 1).padStart(2, '0')} · {p.category}
+                  </span>
+                  <strong>{p.title}</strong>
+                  <span class="gl-item__cap">{p.caption}</span>
+                </span>
+                <span class="gl-item__zoom" aria-hidden="true">
+                  <Icon name="plus" />
+                </span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+      <p class="gl-note muted small" data-reveal>
+        <Icon name="shield" /> Client boards and proprietary hardware are photographed only with permission — most of our work stays under NDA.
+      </p>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .gl-head {
+    display: grid;
+    gap: 1.25rem;
+    margin-bottom: clamp(2rem, 4vw, 3.5rem);
+  }
+  .gl-head--split {
+    align-items: end;
+  }
+  @media (min-width: 1024px) {
+    .gl-head--split {
+      grid-template-columns: 1fr auto;
+    }
+  }
+
+  /* Videos */
+  .gl-videos__grid {
+    display: grid;
+    gap: 1rem;
+  }
+  @media (min-width: 900px) {
+    .gl-videos__grid {
+      grid-template-columns: 1.6fr 1fr;
+    }
+  }
+  .vcard {
+    position: relative;
+    display: block;
+    overflow: hidden;
+    border-radius: 1.5rem;
+    aspect-ratio: 16 / 10;
+    background: #000;
+    border: 1px solid var(--line);
+    isolation: isolate;
+  }
+  @media (min-width: 900px) {
+    .vcard:not(.vcard--lead) {
+      aspect-ratio: auto;
+      height: 100%;
+    }
+  }
+  .vcard video {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 1.2s var(--ease-out);
+  }
+  .vcard:hover video {
+    transform: scale(1.04);
+  }
+  .vcard__shade {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(0, 0, 0, 0.1) 30%, rgba(0, 0, 0, 0.82));
+  }
+  .vcard__play {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    display: grid;
+    place-items: center;
+    width: 4.5rem;
+    height: 4.5rem;
+    border-radius: 50%;
+    color: #1a1407;
+    background: var(--gold-grad);
+    transform: translate(-50%, -50%);
+    box-shadow: 0 0 0 10px rgba(232, 182, 62, 0.18), 0 20px 40px -12px rgba(0, 0, 0, 0.6);
+    transition: transform 0.5s var(--ease-out), box-shadow 0.5s;
+  }
+  .vcard:hover .vcard__play {
+    transform: translate(-50%, -50%) scale(1.08);
+    box-shadow: 0 0 0 16px rgba(232, 182, 62, 0.14), 0 20px 40px -12px rgba(0, 0, 0, 0.6);
+  }
+  .vcard__play :global(svg) {
+    width: 1.5rem;
+    height: 1.5rem;
+    margin-left: 3px;
+  }
+  .vcard__meta {
+    position: absolute;
+    inset: auto 0 0 0;
+    display: grid;
+    gap: 0.35rem;
+    padding: clamp(1.25rem, 2.5vw, 2rem);
+    color: #f4f1ea;
+  }
+  .vcard__meta .mono {
+    color: #e8b63e;
+  }
+  .vcard__cap {
+    max-width: 52ch;
+    font-size: var(--fs-sm);
+    color: rgba(244, 241, 234, 0.75);
+  }
+
+  /* Filters */
+  .gl-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .gl-filters button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.55rem 0.95rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    font-size: var(--fs-sm);
+    color: var(--fg-dim);
+    transition: color 0.25s, border-color 0.25s, background 0.25s;
+  }
+  .gl-filters button span {
+    font-family: var(--font-mono);
+    font-size: var(--fs-micro, 0.7rem);
+    opacity: 0.7;
+  }
+  .gl-filters button:hover {
+    color: var(--fg);
+    border-color: var(--line-2, var(--line));
+  }
+  .gl-filters button[aria-pressed='true'] {
+    color: #1a1407;
+    border-color: transparent;
+    background: var(--gold-grad);
+  }
+
+  /* Photo grid */
+  .gl-grid {
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: 1fr;
+    grid-auto-flow: dense;
+  }
+  @media (min-width: 640px) {
+    .gl-grid {
+      grid-template-columns: repeat(2, 1fr);
+      grid-auto-rows: 17rem;
+    }
+    .gl-item--tall {
+      grid-row: span 2;
+    }
+    .gl-item--wide {
+      grid-column: span 2;
+    }
+  }
+  @media (min-width: 1024px) {
+    .gl-grid {
+      grid-template-columns: repeat(3, 1fr);
+      grid-auto-rows: 19rem;
+    }
+  }
+  .gl-item {
+    position: relative;
+    min-height: 15rem;
+  }
+  .gl-item[hidden] {
+    display: none;
+  }
+  .gl-item a {
+    position: absolute;
+    inset: 0;
+    display: block;
+    overflow: hidden;
+    border-radius: 1.25rem;
+    background: #111;
+    cursor: zoom-in;
+  }
+  .gl-item :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 1s var(--ease-out), filter 0.6s;
+  }
+  .gl-item a:hover :global(img) {
+    transform: scale(1.05);
+  }
+  .gl-item__meta {
+    position: absolute;
+    inset: auto 0 0 0;
+    display: grid;
+    gap: 0.25rem;
+    padding: 1.1rem 1.25rem;
+    color: #f4f1ea;
+    background: linear-gradient(180deg, transparent, rgba(0, 0, 0, 0.85));
+  }
+  .gl-item__meta .mono {
+    color: #e8b63e;
+  }
+  .gl-item__cap {
+    font-size: var(--fs-xs);
+    color: rgba(244, 241, 234, 0.75);
+    max-height: 0;
+    opacity: 0;
+    overflow: hidden;
+    transition: max-height 0.5s var(--ease-out), opacity 0.4s;
+  }
+  .gl-item a:hover .gl-item__cap,
+  .gl-item a:focus-visible .gl-item__cap {
+    max-height: 4rem;
+    opacity: 1;
+  }
+  @media (hover: none) {
+    .gl-item__cap {
+      max-height: none;
+      opacity: 1;
+    }
+  }
+  .gl-item__zoom {
+    position: absolute;
+    top: 1rem;
+    right: 1rem;
+    display: grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 50%;
+    color: #f4f1ea;
+    background: rgba(0, 0, 0, 0.45);
+    backdrop-filter: blur(6px);
+    opacity: 0;
+    transform: scale(0.8);
+    transition: opacity 0.3s, transform 0.4s var(--ease-out);
+  }
+  .gl-item a:hover .gl-item__zoom {
+    opacity: 1;
+    transform: none;
+  }
+  .gl-item__zoom :global(svg) {
+    width: 1rem;
+    height: 1rem;
+  }
+  .gl-note {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 2rem;
+  }
+  .gl-note :global(svg) {
+    width: 1rem;
+    height: 1rem;
+    color: var(--accent);
+  }
+</style>
