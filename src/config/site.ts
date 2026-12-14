@@ -70,11 +70,13 @@ export const SITE = {
   },
 
   /**
-   * Where the inquiry form posts. `contact-handler.php` ships in /public and works on any
-   * PHP host (cPanel / Hostinger / GoDaddy). On a non-PHP host, point this at a form
-   * service endpoint instead (e.g. Formspree, Web3Forms, Getform).
+   * Where the inquiry form posts. On Vercel this is the serverless function in
+   * src/pages/api/contact.ts (emails via Resend). For a classic PHP host, copy
+   * deploy/php-hosting/contact-handler.php into public/ and set this to '/contact-handler.php'.
    */
-  formEndpoint: '/contact-handler.php',
+  formEndpoint: '/api/contact/',
+  /** Largest attachment the form accepts (Vercel Functions take request bodies up to 4.5 MB). */
+  maxUploadMB: 4,
 
   /** Areas mentioned in local SEO copy and structured data. */
   serviceAreas: ['Vadodara', 'Ahmedabad', 'Surat', 'Rajkot', 'Bharuch', 'Ankleshwar', 'Halol', 'Gujarat', 'India'],

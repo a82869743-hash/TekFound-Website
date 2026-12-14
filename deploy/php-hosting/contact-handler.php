@@ -9,6 +9,10 @@
  * Responds with JSON: { "ok": true } or { "ok": false, "error": "..." }.
  * The website falls back to WhatsApp / email automatically if this fails.
  *
+ * NOT USED ON VERCEL — the Vercel deployment uses src/pages/api/contact.ts instead.
+ * For a classic PHP host: copy this file into public/, set SITE.formEndpoint to
+ * '/contact-handler.php' (and maxUploadMB to 10) in src/config/site.ts, then rebuild.
+ *
  * CONFIGURE: change the three constants below if needed.
  */
 
