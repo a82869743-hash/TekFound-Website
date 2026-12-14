@@ -129,6 +129,12 @@ html {
   text-size-adjust: 100%;
   scroll-padding-top: calc(var(--header-h) + 24px);
   hanging-punctuation: first last;
+  /* hide the browser's page scrollbar (wheel, touch, keyboard and trackpad scrolling still work) */
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+html::-webkit-scrollbar {
+  display: none;
 }
 @media (prefers-reduced-motion: no-preference) {
   html {
