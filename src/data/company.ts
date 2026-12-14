@@ -41,6 +41,13 @@ export const THREE_STAGES = [
   { no: '03', title: 'Real-world performance', text: 'Hardware is signed off only when it works under real industrial conditions.' },
 ];
 
+const PHILOSOPHY_LEAD = 'A product is not truly best simply because it looks good on paper or in CAD software—it is best when it';
+const PHILOSOPHY_TESTS = [
+  { text: 'survives real-world market competition', tag: 'Market' },
+  { text: 'performs reliably under harsh industrial challenges', tag: 'Field' },
+  { text: 'complies with established electronics standards', tag: 'Standards' },
+];
+
 export const FOUNDER = {
   name: 'Jagdish Ramchandani',
   honorific: 'Mr.',
@@ -56,8 +63,10 @@ export const FOUNDER = {
     'His core technical specialization spans power electronics, embedded microcontroller systems, industrial communication interfaces, and production-ready multi-layer PCB layout with a strong focus on thermal management and Electromagnetic Compatibility (EMC).',
     'Having managed real-world electronics production alongside R&D, he brings a rare lab-to-manufacturing perspective—ensuring every circuit is not only electrically sound on the bench, but also practical, repeatable, and cost-effective to assemble at scale.',
   ],
-  philosophy:
-    'A product is not truly best simply because it looks good on paper or in CAD software—it is best when it survives real-world market competition, performs reliably under harsh industrial challenges, and complies with established electronics standards.',
+  /** The philosophy, split into its lead-in and its three tests (the home founder section lays them out as a test report). */
+  philosophyLead: PHILOSOPHY_LEAD,
+  philosophyTests: PHILOSOPHY_TESTS,
+  philosophy: `${PHILOSOPHY_LEAD} ${PHILOSOPHY_TESTS[0].text}, ${PHILOSOPHY_TESTS[1].text}, and ${PHILOSOPHY_TESTS[2].text}.`,
   specializations: [
     'Power electronics',
     'Embedded microcontroller systems',
