@@ -2,7 +2,8 @@
 /**
  * Exploded 6-layer PCB stack (CSS 3D). The top layer is the real render of the
  * Tekfound STM32 master controller; inner copper layers are drawn procedurally.
- * Driven by --e (explode amount 0..1), --mx / --my (pointer tilt) from the parent.
+ * Static markup + CSS defaults only: the hero scene script drives the rig, layer and
+ * legend transforms directly (compositor-only), so scrolling never restyles the SVG trees.
  */
 import { Image } from 'astro:assets';
 import board from '../assets/images/work/stm32-board-cutout.png';
@@ -68,17 +69,16 @@ const LAYERS = [
 <div class="pcb" style={`--ar:${W}/${H}`} aria-hidden="true">
   <div class="pcb__rig">
     <!-- L6 bottom signal -->
-    <div class="pcb__layer" style="--k:0">
+    <div class="pcb__layer" data-k="0" style="--k:0">
       <svg viewBox={`0 0 ${W} ${H}`} class="pcb__svg">
         <rect x="4" y="4" width={W - 8} height={H - 8} rx="38" class="pl-base"></rect>
         {l6.map((t) => <path d={t.d} class="pl-trace" />)}
         {l6.map((t) => t.vias.map((v) => <circle cx={v[0]} cy={v[1]} r="9" class="pl-via" />))}
         <text x="60" y={H - 60} class="pl-silk">TEKFOUND · L6 · BOTTOM</text>
       </svg>
-      <i class="pcb__anchor"></i>
     </div>
     <!-- L5 GND -->
-    <div class="pcb__layer" style="--k:1">
+    <div class="pcb__layer" data-k="1" style="--k:1">
       <svg viewBox={`0 0 ${W} ${H}`} class="pcb__svg">
         <defs>
           <pattern id="hatch5" width="22" height="22" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
@@ -90,10 +90,9 @@ const LAYERS = [
         {viaGrid.map((v) => <circle cx={v[0]} cy={v[1]} r="11" class="pl-antipad" />)}
         <text x="60" y="90" class="pl-silk">GND</text>
       </svg>
-      <i class="pcb__anchor"></i>
     </div>
     <!-- L4 power -->
-    <div class="pcb__layer" style="--k:2">
+    <div class="pcb__layer" data-k="2" style="--k:2">
       <svg viewBox={`0 0 ${W} ${H}`} class="pcb__svg">
         <rect x="4" y="4" width={W - 8} height={H - 8} rx="38" class="pl-base"></rect>
         <path d={`M40 40 H${W * 0.55} V${H * 0.42} H40 Z`} class="pl-split a"></path>
@@ -105,30 +104,26 @@ const LAYERS = [
         <text x="80" y={H * 0.53} class="pl-net">+3V3</text>
         <text x={W * 0.62} y={H * 0.72} class="pl-net">VBAT</text>
       </svg>
-      <i class="pcb__anchor"></i>
     </div>
     <!-- L3 inner signal -->
-    <div class="pcb__layer" style="--k:3">
+    <div class="pcb__layer" data-k="3" style="--k:3">
       <svg viewBox={`0 0 ${W} ${H}`} class="pcb__svg">
         <rect x="4" y="4" width={W - 8} height={H - 8} rx="38" class="pl-base"></rect>
         {l3.map((t) => <path d={t.d} class="pl-trace" />)}
         {l3.map((t) => t.vias.map((v) => <circle cx={v[0]} cy={v[1]} r="9" class="pl-via" />))}
       </svg>
-      <i class="pcb__anchor"></i>
     </div>
     <!-- L2 GND -->
-    <div class="pcb__layer" style="--k:4">
+    <div class="pcb__layer" data-k="4" style="--k:4">
       <svg viewBox={`0 0 ${W} ${H}`} class="pcb__svg">
         <rect x="4" y="4" width={W - 8} height={H - 8} rx="38" class="pl-pour"></rect>
         {viaGrid.map((v, i) => i % 2 === 0 && <circle cx={v[0]} cy={v[1]} r="11" class="pl-antipad" />)}
         <text x="60" y="90" class="pl-silk">GND</text>
       </svg>
-      <i class="pcb__anchor"></i>
     </div>
     <!-- L1 top: real board render -->
-    <div class="pcb__layer pcb__layer--top" style="--k:5">
+    <div class="pcb__layer pcb__layer--top" data-k="5" style="--k:5">
       <Image src={board} alt="" widths={[480, 760, 1000]} sizes="(min-width: 1024px) 520px, 80vw" class="pcb__img" loading="eager" fetchpriority="high" />
-      <i class="pcb__anchor"></i>
     </div>
     <div class="pcb__shadow"></div>
   </div>
@@ -144,44 +139,12 @@ const LAYERS = [
   </ol>
 </div>
 
-<script>
-  // Position the 2D legend next to each layer's projected corner (labels never get occluded).
-  const roots = document.querySelectorAll<HTMLElement>('.pcb');
-  roots.forEach((root) => {
-    const anchors = Array.from(root.querySelectorAll<HTMLElement>('.pcb__layer .pcb__anchor'));
-    const layers = Array.from(root.querySelectorAll<HTMLElement>('.pcb__layer'));
-    const labels = Array.from(root.querySelectorAll<HTMLElement>('.pcb__label'));
-    let raf = 0;
-    let visible = false;
-    const place = () => {
-      const base = root.getBoundingClientRect();
-      const sx = base.width / root.offsetWidth || 1;
-      labels.forEach((label) => {
-        const k = Number(label.dataset.k);
-        const layer = layers.find((l) => l.style.getPropertyValue('--k').trim() === String(k));
-        const a = layer?.querySelector('.pcb__anchor')?.getBoundingClientRect();
-        if (!a) return;
-        const x = (a.left - base.left) / sx;
-        const y = (a.top - base.top) / sx;
-        label.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
-      });
-      if (visible) raf = requestAnimationFrame(place);
-    };
-    new IntersectionObserver(([e]) => {
-      visible = e.isIntersecting;
-      cancelAnimationFrame(raf);
-      if (visible) raf = requestAnimationFrame(place);
-    }).observe(root);
-    void anchors;
-  });
-</script>
-
 <style>
   .pcb {
     --w: min(42vw, 500px);
     --gap: clamp(34px, 5.4vw, 74px);
-    /* explode amount is provided by the parent scene via --explode */
-    --e: var(--explode, 0);
+    /* static explode amount for no-JS / reduced-motion (JS writes transforms directly) */
+    --e0: 0;
     width: var(--w);
     aspect-ratio: var(--ar);
     perspective: 2400px;
@@ -192,37 +155,34 @@ const LAYERS = [
     width: 100%;
     height: 100%;
     transform-style: preserve-3d;
-    transform: rotateX(calc(54deg - var(--my, 0) * 10deg)) rotateZ(calc(-36deg + var(--mx, 0) * 12deg))
-      translateZ(calc(var(--e) * var(--gap) * -2.2));
-    transition: transform 0.6s var(--ease-out);
+    transform: rotateX(54deg) rotateZ(-36deg) translateZ(calc(var(--e0) * var(--gap) * -2.2));
+    will-change: transform;
   }
   .pcb__layer {
     position: absolute;
     inset: 0;
     transform-style: preserve-3d;
-    transform: translateZ(calc(var(--k) * 5px + var(--e) * var(--gap) * var(--k)));
-    transition: transform 0.25s linear;
+    transform: translateZ(calc(var(--k) * 5px + var(--e0) * var(--gap) * var(--k)));
     will-change: transform;
+    backface-visibility: hidden;
   }
   .pcb__svg {
     width: 100%;
     height: 100%;
     border-radius: 4%;
     overflow: visible;
-    filter: drop-shadow(0 0 0.5px rgba(232, 182, 62, 0.6));
   }
   .pcb__img {
     width: 100%;
     height: 100%;
     object-fit: contain;
-    filter: drop-shadow(0 30px 30px rgba(0, 0, 0, 0.45));
   }
   .pcb__shadow {
     position: absolute;
-    inset: 6%;
-    border-radius: 6%;
-    background: rgba(0, 0, 0, 0.65);
-    filter: blur(30px);
+    /* gradient instead of filter: blur() — 3D layers with filters are re-composited every frame */
+    inset: -4%;
+    border-radius: 12%;
+    background: radial-gradient(closest-side, rgba(0, 0, 0, 0.7), rgba(0, 0, 0, 0.35) 60%, transparent);
     transform: translateZ(-30px);
   }
   :global(.pl-base) {
@@ -287,13 +247,6 @@ const LAYERS = [
   .pcb {
     position: relative;
   }
-  .pcb__anchor {
-    position: absolute;
-    left: 99%;
-    top: 97%;
-    width: 1px;
-    height: 1px;
-  }
   .pcb__legend {
     position: absolute;
     inset: 0;
@@ -314,9 +267,9 @@ const LAYERS = [
     font-weight: 560;
     line-height: 1.25;
     color: #f1ede4;
-    opacity: clamp(0, (var(--e) - 0.6) * 3.2, 1);
+    opacity: clamp(0, (var(--e0) - 0.6) * 3.2, 1);
     translate: 0 -50%;
-    will-change: transform;
+    will-change: transform, opacity;
   }
   .pcb__label::before {
     content: '';

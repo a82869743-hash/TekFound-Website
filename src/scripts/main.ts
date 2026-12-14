@@ -144,19 +144,22 @@ function initReveal() {
 /* ---------------- Scroll progress (--p) for scroll-driven scenes ---------------- */
 function initScrollScenes() {
   const scenes = $$('[data-scroll-scene]');
-  const scrubs = $$('[data-scrub-text]');
-  scrubs.forEach((el) => {
-    const count = splitWords(el, 'sw', false);
-    el.dataset.words = String(count);
+  const scrubs = $$('[data-scrub-text]').map((el) => {
+    splitWords(el, 'sw', false);
     $$('.accent .sw, .gold .sw', el).forEach((w) => w.classList.add('gold'));
+    return { el, words: $$('.sw', el), on: -1 };
   });
   if (!scenes.length && !scrubs.length) return;
 
+  // Only measure what is on (or near) screen — off-screen scenes cost nothing per frame.
+  const active = new Set<Element>();
+  const lastP = new WeakMap<Element, string>();
   let ticking = false;
-  const vh = () => window.innerHeight;
   const update = () => {
-    const h = vh();
+    ticking = false;
+    const h = window.innerHeight;
     scenes.forEach((el) => {
+      if (!active.has(el)) return;
       const r = el.getBoundingClientRect();
       const mode = el.dataset.scrollScene;
       let p: number;
@@ -164,7 +167,7 @@ function initScrollScenes() {
         // 0 when the element enters at the bottom, 1 when it leaves at the top
         p = (h - r.top) / (h + r.height);
       } else if (mode === 'line') {
-        // progress of the viewport's centre line through the element (timelines)
+        // progress of the viewport's reading line through the element (timelines)
         p = (h * 0.55 - r.top) / Math.max(1, r.height);
       } else if (mode === 'center') {
         // 0 when top hits bottom of viewport, 1 when bottom reaches the middle
@@ -174,21 +177,40 @@ function initScrollScenes() {
         p = -r.top / Math.max(1, r.height - h);
       }
       p = Math.min(1, Math.max(0, p));
-      el.style.setProperty('--p', p.toFixed(4));
+      const val = p.toFixed(4);
+      if (lastP.get(el) !== val) {
+        lastP.set(el, val);
+        // write to a leaf target when one is marked, so the change doesn't restyle the whole subtree
+        const host = el as HTMLElement & { _pTarget?: HTMLElement };
+        if (host._pTarget === undefined) host._pTarget = el.querySelector<HTMLElement>('[data-p-target]') ?? el;
+        host._pTarget.style.setProperty('--p', val);
+      }
       const steps = Number(el.dataset.steps || 0);
       if (steps) {
         const step = Math.min(steps - 1, Math.floor(p * steps));
         if (el.dataset.step !== String(step)) el.dataset.step = String(step);
       }
+      // timeline nodes light up once the fill line has passed them
+      if (mode === 'line') {
+        const nodes = (el as HTMLElement & { _nodes?: { node: HTMLElement; at: number }[] })._nodes;
+        let lit = 0;
+        nodes?.forEach((n) => {
+          const on = p >= n.at;
+          if (on) lit++;
+          if (n.node.classList.contains('is-lit') !== on) n.node.classList.toggle('is-lit', on);
+        });
+        if (el.dataset.lit !== String(lit)) el.dataset.lit = String(lit);
+      }
     });
-    scrubs.forEach((el) => {
-      const r = el.getBoundingClientRect();
+    scrubs.forEach((s) => {
+      if (!active.has(s.el)) return;
+      const r = s.el.getBoundingClientRect();
       const p = Math.min(1, Math.max(0, (h * 0.85 - r.top) / (r.height + h * 0.35)));
-      const n = Number(el.dataset.words || 0);
-      const on = Math.round(p * n);
-      $$('.sw', el).forEach((w, i) => w.classList.toggle('on', i < on));
+      const on = Math.round(p * s.words.length);
+      if (on === s.on) return;
+      s.on = on;
+      s.words.forEach((w, i) => w.classList.toggle('on', i < on));
     });
-    ticking = false;
   };
   const onScroll = () => {
     if (!ticking) {
@@ -196,8 +218,50 @@ function initScrollScenes() {
       requestAnimationFrame(update);
     }
   };
+  // cache where each timeline node sits (as a fraction of its timeline) — re-measured on resize
+  const measureLines = () => {
+    scenes
+      .filter((el) => el.dataset.scrollScene === 'line')
+      .forEach((el) => {
+        const r = el.getBoundingClientRect();
+        (el as HTMLElement & { _nodes?: { node: HTMLElement; at: number }[] })._nodes = $$('[data-tl-node]', el).map((node) => {
+          const nr = node.getBoundingClientRect();
+          return { node, at: (nr.top + nr.height / 2 - r.top) / Math.max(1, r.height) };
+        });
+      });
+  };
+  measureLines();
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((e) => (e.isIntersecting ? active.add(e.target) : active.delete(e.target)));
+        onScroll();
+      },
+      { rootMargin: '25% 0px 25% 0px' },
+    );
+    scenes.forEach((el) => io.observe(el));
+    scrubs.forEach((s) => io.observe(s.el));
+  } else {
+    scenes.forEach((el) => active.add(el));
+    scrubs.forEach((s) => active.add(s.el));
+  }
   window.addEventListener('scroll', onScroll, { passive: true });
-  window.addEventListener('resize', onScroll, { passive: true });
+  window.addEventListener(
+    'resize',
+    () => {
+      measureLines();
+      onScroll();
+    },
+    { passive: true },
+  );
+  // tabs, late fonts and images can change timeline heights
+  const remeasure = () => {
+    measureLines();
+    onScroll();
+  };
+  window.addEventListener('tekfound:layout', remeasure);
+  window.addEventListener('load', remeasure);
+  document.fonts?.ready.then(remeasure);
   update();
 }
 
@@ -350,7 +414,7 @@ function initTabs() {
       root.style.setProperty('--tab', String(idx));
       // re-run reveal for newly shown content
       panels[idx]?.querySelectorAll('[data-reveal]').forEach((el) => el.classList.add('is-in'));
-      window.dispatchEvent(new Event('scroll'));
+      window.dispatchEvent(new Event('tekfound:layout'));
     };
     tabs.forEach((t, k) => {
       t.addEventListener('click', () => select(k));

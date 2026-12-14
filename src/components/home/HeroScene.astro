@@ -1,8 +1,12 @@
 ---
 /**
  * Home hero — a sticky, scroll-driven scene. The 6-layer board explodes as the
- * visitor scrolls (inspired by the "assemble the hardware with your scroll wheel"
- * reference), while the headline hands over to the "anatomy" narrative.
+ * visitor scrolls, while the headline hands over to the "anatomy" narrative.
+ *
+ * Performance: scroll progress is eased in JS and written straight to a handful of
+ * composited elements (transform / opacity only). No custom properties change per
+ * frame, so the large SVG trees are never restyled, and the 3D legend is projected
+ * mathematically instead of being measured with getBoundingClientRect.
  */
 import PcbStack from '../PcbStack.astro';
 import Icon from '../Icon.astro';
@@ -10,8 +14,8 @@ import TraceArt from '../TraceArt.astro';
 import { SITE } from '../../config/site';
 ---
 
-<section class="hero" data-scroll-scene aria-labelledby="hero-title">
-  <div class="hero__sticky" data-tilt>
+<section class="hero" data-hero aria-labelledby="hero-title">
+  <div class="hero__sticky">
     <div class="hero__bg bg-grid bg-grid--fade" aria-hidden="true"></div>
     <TraceArt seed={9} count={18} opacity={0.85} />
     <div class="hero__halo" aria-hidden="true"></div>
@@ -82,9 +86,210 @@ import { SITE } from '../../config/site';
   </div>
 </section>
 
+<script>
+  const hero = document.querySelector<HTMLElement>('[data-hero]');
+  if (hero && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) initHero(hero);
+
+  function initHero(hero: HTMLElement) {
+    const q = (s: string) => hero.querySelector<HTMLElement>(s);
+    const sticky = q('.hero__sticky')!;
+    const copyA = q('.hero__copy--a');
+    const copyB = q('.hero__copy--b');
+    const spec = q('.hero__spec');
+    const cue = q('.hero__cue');
+    const word = q('.hero__word');
+    const visual = q('.hero__visual');
+    const pcb = q('.pcb');
+    const rig = q('.pcb__rig');
+    const layers = Array.from(hero.querySelectorAll<HTMLElement>('.pcb__layer')).map((el) => ({ el, k: Number(el.dataset.k) }));
+    const labels = Array.from(hero.querySelectorAll<HTMLElement>('.pcb__label')).map((el) => ({ el, k: Number(el.dataset.k) }));
+    if (!copyA || !copyB || !visual || !pcb || !rig) return;
+
+    const clamp = (v: number, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
+    // write a style only when its value actually changes
+    const memo = new WeakMap<HTMLElement, Record<string, string>>();
+    const css = (el: HTMLElement | null, prop: string, val: string) => {
+      if (!el) return;
+      let m = memo.get(el);
+      if (!m) memo.set(el, (m = {}));
+      if (m[prop] === val) return;
+      m[prop] = val;
+      el.style.setProperty(prop, val);
+    };
+
+    // ---- cached geometry (re-measured on resize only) ----
+    let top = 0;
+    let range = 1;
+    let vw = 0;
+    let vh = 0;
+    let desktop = false;
+    let legendOn = false;
+    let gap = 50;
+    let W = 0;
+    let H = 0;
+    const PERSPECTIVE = new DOMMatrix([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, -1 / 2400, 0, 0, 0, 1]);
+    const measure = () => {
+      vw = window.innerWidth;
+      vh = window.innerHeight;
+      top = hero.getBoundingClientRect().top + window.scrollY;
+      range = Math.max(1, hero.offsetHeight - sticky.offsetHeight);
+      desktop = vw >= 1024;
+      legendOn = vw > 760;
+      gap = vw <= 760 ? 30 : clamp(vw * 0.054, 34, 74);
+      W = pcb.offsetWidth;
+      H = pcb.offsetHeight;
+    };
+
+    // ---- state: target vs eased values ----
+    let target = 0;
+    let p = -1;
+    let tx = 0;
+    let ty = 0;
+    let mx = 0;
+    let my = 0;
+    let phase = '';
+    let raf = 0;
+    let last = 0;
+    let visible = true;
+    let force = true;
+
+    const render = () => {
+      const e = clamp((p - 0.1) / 0.5);
+      const fa = clamp(1 - (p - 0.16) / 0.2);
+      const fb = clamp((p - 0.42) / 0.18);
+
+      css(copyA, 'opacity', fa.toFixed(3));
+      css(copyA, 'transform', `translate3d(0,${((1 - fa) * -60).toFixed(1)}px,0)`);
+      css(copyA, 'visibility', fa < 0.005 ? 'hidden' : 'visible');
+      css(copyB, 'opacity', fb.toFixed(3));
+      css(copyB, 'transform', `translate3d(0,${((1 - fb) * 50).toFixed(1)}px,0)`);
+      css(copyB, 'visibility', fb < 0.005 ? 'hidden' : 'visible');
+      css(spec, 'opacity', fa.toFixed(3));
+      css(spec, 'transform', `translate3d(0,${((1 - fa) * 20).toFixed(1)}px,0)`);
+      css(cue, 'opacity', clamp(1 - p * 8).toFixed(3));
+      css(word, 'transform', `translate3d(${(vw * (0.04 - p * 0.38)).toFixed(1)}px,0,0)`);
+      css(
+        visual,
+        'transform',
+        desktop
+          ? `translate3d(${(-0.14 * vw * e).toFixed(1)}px,${(-0.01 * vh * e).toFixed(1)}px,0) scale(${(1 - 0.2 * e).toFixed(4)})`
+          : `translate3d(0,${(-0.04 * vh * e).toFixed(1)}px,0)`,
+      );
+
+      const ax = 54 - my * 10;
+      const az = -36 + mx * 12;
+      const rz = -e * gap * 2.2;
+      css(rig, 'transform', `rotateX(${ax.toFixed(2)}deg) rotateZ(${az.toFixed(2)}deg) translateZ(${rz.toFixed(1)}px)`);
+      layers.forEach(({ el, k }) => css(el, 'transform', `translateZ(${(k * 5 + e * gap * k).toFixed(1)}px)`));
+
+      // Legend: project each layer's front corner through the same 3D chain the CSS uses.
+      const lo = legendOn ? clamp((e - 0.6) * 3.2) : 0;
+      if (lo > 0) {
+        const base = new DOMMatrix()
+          .translate(W * 0.5, H * 0.3)
+          .multiply(PERSPECTIVE)
+          .translate(-W * 0.5, -H * 0.3)
+          .translate(W / 2, H / 2)
+          .rotateAxisAngle(1, 0, 0, ax)
+          .rotateAxisAngle(0, 0, 1, az)
+          .translate(0, 0, rz)
+          .translate(-W / 2, -H / 2);
+        labels.forEach(({ el, k }) => {
+          const pt = base.translate(0, 0, k * 5 + e * gap * k).transformPoint(new DOMPoint(W * 0.99, H * 0.97, 0, 1));
+          css(el, 'transform', `translate3d(${(pt.x / pt.w).toFixed(1)}px,${(pt.y / pt.w).toFixed(1)}px,0)`);
+          css(el, 'opacity', lo.toFixed(3));
+        });
+      } else labels.forEach(({ el }) => css(el, 'opacity', '0'));
+
+      const ph = fb > 0.5 ? 'b' : 'a';
+      if (ph !== phase) hero.dataset.phase = phase = ph;
+    };
+
+    const tick = (t: number) => {
+      const dt = Math.min(64, last ? t - last : 16.7);
+      last = t;
+      // frame-rate independent easing: wheel notches & touch flicks glide instead of jumping
+      const kp = 1 - Math.exp(-dt / 95);
+      const kt = 1 - Math.exp(-dt / 160);
+      p = p < 0 ? target : p + (target - p) * kp;
+      if (Math.abs(target - p) < 0.0004) p = target;
+      mx += (tx - mx) * kt;
+      my += (ty - my) * kt;
+      if (Math.abs(tx - mx) < 0.001) mx = tx;
+      if (Math.abs(ty - my) < 0.001) my = ty;
+      render();
+      force = false;
+      if (p !== target || mx !== tx || my !== ty) raf = requestAnimationFrame(tick);
+      else {
+        raf = 0;
+        last = 0;
+        // resume the decorative trace pulses once the scene has settled
+        clearTimeout(idleT);
+        idleT = window.setTimeout(() => hero.classList.remove('is-moving'), 180);
+      }
+    };
+    let idleT = 0;
+    const kick = () => {
+      if (!raf && (visible || force)) {
+        clearTimeout(idleT);
+        // pause background pulses while the board moves: every frame goes to the scene
+        if (!hero.classList.contains('is-moving')) hero.classList.add('is-moving');
+        raf = requestAnimationFrame(tick);
+      }
+    };
+    const readScroll = () => {
+      target = clamp((window.scrollY - top) / range);
+      kick();
+    };
+
+    measure();
+    target = clamp((window.scrollY - top) / range);
+    p = target; // no glide on first paint (e.g. reload mid-page)
+    render();
+
+    window.addEventListener('scroll', readScroll, { passive: true });
+    let rt = 0;
+    window.addEventListener(
+      'resize',
+      () => {
+        clearTimeout(rt);
+        rt = window.setTimeout(() => {
+          memo.delete(visual);
+          measure();
+          force = true;
+          readScroll();
+        }, 80);
+      },
+      { passive: true },
+    );
+    new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      hero.classList.toggle('is-offscreen', !visible);
+      if (visible) readScroll();
+    }).observe(hero);
+
+    // pointer tilt — eased in the same loop, viewport-relative (no layout reads)
+    if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+      sticky.addEventListener(
+        'pointermove',
+        (ev) => {
+          tx = ev.clientX / vw - 0.5;
+          ty = ev.clientY / vh - 0.5;
+          kick();
+        },
+        { passive: true },
+      );
+      sticky.addEventListener('pointerleave', () => {
+        tx = 0;
+        ty = 0;
+        kick();
+      });
+    }
+  }
+</script>
+
 <style>
   .hero {
-    --p: 0;
     position: relative;
     height: 250vh;
     background: var(--ink-900);
@@ -95,9 +300,6 @@ import { SITE } from '../../config/site';
     }
   }
   .hero__sticky {
-    --explode: clamp(0, (var(--p) - 0.1) / 0.5, 1);
-    --fadeA: clamp(0, 1 - (var(--p) - 0.16) / 0.2, 1);
-    --fadeB: clamp(0, (var(--p) - 0.42) / 0.18, 1);
     position: sticky;
     top: 0;
     height: 100vh;
@@ -106,6 +308,10 @@ import { SITE } from '../../config/site';
     overflow: hidden;
     display: grid;
     align-items: center;
+    contain: layout paint;
+  }
+  .hero.is-moving :global(.trace-art__pulses path) {
+    animation-play-state: paused;
   }
   .hero__bg {
     position: absolute;
@@ -138,7 +344,8 @@ import { SITE } from '../../config/site';
     white-space: nowrap;
     color: transparent;
     -webkit-text-stroke: 1px rgba(232, 182, 62, 0.13);
-    transform: translateX(calc(4vw - var(--p) * 38vw));
+    transform: translate3d(4vw, 0, 0);
+    will-change: transform;
     pointer-events: none;
     user-select: none;
   }
@@ -165,15 +372,21 @@ import { SITE } from '../../config/site';
     z-index: 2;
   }
   .hero__copy--a {
-    opacity: var(--fadeA);
-    transform: translate3d(0, calc((1 - var(--fadeA)) * -60px), 0);
-    pointer-events: auto;
+    will-change: transform, opacity;
   }
   .hero__copy--b {
-    opacity: var(--fadeB);
-    transform: translate3d(0, calc((1 - var(--fadeB)) * 50px), 0);
+    opacity: 0;
+    visibility: hidden;
+    transform: translate3d(0, 50px, 0);
+    will-change: transform, opacity;
     pointer-events: none;
     max-width: min(27rem, 34vw);
+  }
+  .hero[data-phase='a'] .hero__copy--a {
+    pointer-events: auto;
+  }
+  .hero[data-phase='b'] .hero__copy--a {
+    pointer-events: none;
   }
   .hero__legend {
     display: none;
@@ -236,13 +449,11 @@ import { SITE } from '../../config/site';
     place-items: center;
     grid-area: 1 / 1;
     z-index: 1;
-    transform: translate3d(0, calc(var(--explode) * -4vh), 0);
+    will-change: transform;
   }
   @media (min-width: 1024px) {
     .hero__visual {
       grid-area: 1 / 2;
-      transform: translate3d(calc(var(--explode) * -14vw), calc(var(--explode) * -1vh), 0)
-        scale(calc(1 - var(--explode) * 0.2));
     }
   }
   .hero__spec {
@@ -254,10 +465,10 @@ import { SITE } from '../../config/site';
     padding: 1rem 1.1rem;
     border-radius: 16px;
     border: 1px solid var(--line-2);
-    background: rgba(12, 12, 14, 0.72);
-    backdrop-filter: blur(14px);
-    opacity: var(--fadeA);
-    transform: translateY(calc((1 - var(--fadeA)) * 20px));
+    /* solid fill instead of backdrop-filter: a live blur over moving content costs a full re-blur every frame */
+    background: linear-gradient(180deg, rgba(22, 21, 18, 0.96), rgba(13, 13, 15, 0.96));
+    box-shadow: 0 20px 50px -20px rgba(0, 0, 0, 0.7);
+    will-change: transform, opacity;
   }
   .hero__spec-k {
     display: flex;
@@ -317,7 +528,7 @@ import { SITE } from '../../config/site';
     letter-spacing: 0.14em;
     text-transform: uppercase;
     color: var(--fg-mute);
-    opacity: calc(1 - var(--p) * 8);
+    will-change: opacity;
   }
   .hero__cue-line {
     width: 1px;
@@ -381,9 +592,9 @@ import { SITE } from '../../config/site';
     }
     .hero__sticky {
       position: relative;
-      --explode: 0.35;
-      --fadeA: 1;
-      --fadeB: 0;
+    }
+    .hero :global(.pcb) {
+      --e0: 0.35;
     }
   }
 </style>

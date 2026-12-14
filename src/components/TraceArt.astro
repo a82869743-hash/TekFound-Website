@@ -111,17 +111,33 @@ const vias = Array.from({ length: Math.round(count * 1.4) }, () => [
   {
     pulses && (
       <g class="trace-art__pulses">
-        {traces.map((t) => (
-          <path
-            d={t.d}
-            pathLength="1000"
-            style={`animation-duration:${t.dur.toFixed(2)}s;animation-delay:${t.delay.toFixed(2)}s`}
-          />
-        ))}
+        {traces.map((t) => {
+          const style = `animation-duration:${t.dur.toFixed(2)}s;animation-delay:${t.delay.toFixed(2)}s`;
+          return (
+            <>
+              <path d={t.d} pathLength="1000" class="halo" style={style} />
+              <path d={t.d} pathLength="1000" style={style} />
+            </>
+          );
+        })}
       </g>
     )
   }
 </svg>
+
+<script>
+  // Pause the signal pulses whenever the artwork is off-screen (saves main-thread paints).
+  const arts = document.querySelectorAll<SVGElement>('.trace-art');
+  if (arts.length && 'IntersectionObserver' in window) {
+    const io = new IntersectionObserver((entries) =>
+      entries.forEach((e) => e.target.classList.toggle('is-paused', !e.isIntersecting)),
+    );
+    arts.forEach((a) => {
+      a.classList.add('is-paused');
+      io.observe(a);
+    });
+  }
+</script>
 
 <style>
   .trace-art {
@@ -157,9 +173,17 @@ const vias = Array.from({ length: Math.round(count * 1.4) }, () => [
     stroke-linecap: round;
     stroke-dasharray: 60 940;
     stroke-dashoffset: 1000;
-    filter: drop-shadow(0 0 6px rgba(243, 217, 139, 0.9));
     animation: trace-pulse linear infinite;
-    opacity: 0.85;
+    opacity: 0.9;
+  }
+  /* soft halo drawn as a wider, faint stroke (cheaper than a per-path drop-shadow filter) */
+  .trace-art__pulses path.halo {
+    stroke: rgba(243, 217, 139, 0.12);
+    stroke-width: 7;
+    opacity: 1;
+  }
+  .trace-art.is-paused .trace-art__pulses path {
+    animation-play-state: paused;
   }
   @keyframes trace-pulse {
     to {

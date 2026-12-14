@@ -9,6 +9,16 @@ export interface Service {
   icon: string;
   title: string;
   short: string;
+  /** Short accent line shown under the title on the home carousel. */
+  tagline: string;
+  /** Status chip on the home carousel card. */
+  status: string;
+  /** Carousel filter group. */
+  group: 'engineering' | 'production' | 'repair';
+  /** What the client walks away with (home carousel "You receive" row). */
+  deliverables: string[];
+  /** Matching option of the contact form (?inquiry=…). */
+  inquiry: 'design' | 'layout' | 'reverse' | 'pilot' | 'mass' | 'repair' | 'other';
   summary: string;
   items: ServiceItem[];
   keywords: string[];
@@ -21,6 +31,11 @@ export const SERVICES: Service[] = [
     icon: 'chip',
     title: 'Custom Hardware Design & PCB Engineering',
     short: 'Hardware Design & PCB Engineering',
+    tagline: 'Architecture to DFM-ready layout',
+    status: 'Concept → Gerber',
+    group: 'engineering',
+    deliverables: ['Schematics', 'Multi-layer layout', 'Gerber + BOM'],
+    inquiry: 'design',
     summary:
       'Analog, digital and mixed-signal hardware engineered around your operating environment — taken from architecture to a DFM-ready multi-layer layout.',
     items: [
@@ -53,6 +68,11 @@ export const SERVICES: Service[] = [
     icon: 'layers',
     title: 'Prototyping & Board Bring-Up Services',
     short: 'Prototyping & Bring-Up',
+    tagline: 'First boards that tell the truth',
+    status: 'Bench-verified',
+    group: 'engineering',
+    deliverables: ['Assembled prototypes', 'Bring-up report', 'Flashed firmware'],
+    inquiry: 'design',
     summary:
       'Precision low-volume assembly and a disciplined first power-on, so your first boards tell you the truth about the design.',
     items: [
@@ -73,6 +93,11 @@ export const SERVICES: Service[] = [
     icon: 'wave',
     title: 'Hardware Debugging, Troubleshooting & Signal Validation',
     short: 'Debugging & Signal Validation',
+    tagline: 'Intermittent faults, turned into facts',
+    status: 'Root cause, measured',
+    group: 'engineering',
+    deliverables: ['Failure analysis', 'Waveform & thermal data', 'Hardening plan'],
+    inquiry: 'other',
     summary:
       'Root-cause analysis and lab-bench validation that turns intermittent field failures into measured, fixable facts.',
     items: [
@@ -97,6 +122,11 @@ export const SERVICES: Service[] = [
     icon: 'cycle',
     title: 'Supply Chain, Reverse Engineering & Lifecycle Support',
     short: 'Reverse Engineering & Lifecycle',
+    tagline: 'Keep products manufacturable for years',
+    status: 'Legacy recovered',
+    group: 'production',
+    deliverables: ['Optimised BOM', 'EOL alternatives', 'Recreated Gerbers'],
+    inquiry: 'reverse',
     summary:
       'Keep products manufacturable for years — lower BOM cost, replace end-of-life parts and recover undocumented legacy boards.',
     items: [
@@ -121,6 +151,11 @@ export const SERVICES: Service[] = [
     icon: 'factory',
     title: 'End-to-End Production Support & Vendor Coordination',
     short: 'Production Support',
+    tagline: 'Validated prototype to volume',
+    status: 'Pilot → volume',
+    group: 'production',
+    deliverables: ['Kitting', 'Vendor QC', 'Test jigs & box-build'],
+    inquiry: 'pilot',
     summary:
       'From authentic component sourcing to functional QC and box-build — we manage the path from validated prototype to volume.',
     items: [
@@ -145,6 +180,11 @@ export const SERVICES: Service[] = [
     icon: 'repair',
     title: 'Component-Level Industrial PCB Repair',
     short: 'Industrial PCB Repair',
+    tagline: 'Back in service — no board swap',
+    status: 'Load-tested',
+    group: 'repair',
+    deliverables: ['Component-level fix', 'Burn-in report', 'Repair warranty'],
+    inquiry: 'repair',
     summary:
       'Fault isolation down to the individual component and validated under load — so critical machines return to service without full-board replacement.',
     items: [
@@ -206,31 +246,49 @@ export const CAPABILITY_TAGS = [
 export const INDUSTRIES = [
   {
     title: 'Industrial Automation & Process Control',
+    signal: 'square',
+    scope: 'Field I/O · 24 V logic',
+    stress: ['Surges', 'Ground loops', '24×7 duty'],
     text: 'Controller boards, field I/O, communication interfaces and data logging for factory-floor duty.',
     icon: 'cpu',
   },
   {
     title: 'Power Electronics & SMPS',
+    signal: 'surge',
+    scope: 'Mains · transients',
+    stress: ['Unstable mains', 'Heat', 'Inrush'],
     text: 'Wide-input supplies, DC-DC stages and protection circuits built to survive unstable mains.',
     icon: 'bolt',
   },
   {
     title: 'Optical Inspection & Lighting',
+    signal: 'ripple',
+    scope: 'Constant-current · low ripple',
+    stress: ['Precision', 'Flicker-free', 'Closed loop'],
     text: 'Precision constant-current LED drivers with closed-loop feedback for inspection systems.',
     icon: 'eye',
   },
   {
     title: 'Manufacturing Plants & Maintenance',
+    signal: 'pulse',
+    scope: 'Uptime · MTTR',
+    stress: ['Downtime cost', 'Drives', 'Power boards'],
     text: 'Component-level repair of control cards, drives and power boards to cut downtime.',
     icon: 'factory',
   },
   {
     title: 'OEMs & Product Start-ups',
+    signal: 'ramp',
+    scope: 'Idea → production',
+    stress: ['NDA', 'DFM', 'Documentation'],
     text: 'Idea-to-production engineering with NDA protection and production-ready documentation.',
     icon: 'box',
   },
   {
     title: 'Legacy Equipment Owners',
+    signal: 'decay',
+    scope: 'EOL · undocumented',
+    stress: ['Obsolete parts', 'No schematics', 'Re-documentation'],
     text: 'Reverse engineering, obsolescence management and re-documentation of undocumented boards.',
     icon: 'cycle',
   },

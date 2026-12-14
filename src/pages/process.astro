@@ -2,6 +2,7 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import PageHero from '../components/PageHero.astro';
 import SectionHead from '../components/SectionHead.astro';
+import Timeline from '../components/Timeline.astro';
 import Icon from '../components/Icon.astro';
 import Faq from '../components/Faq.astro';
 import { PROCESS_INTRO, DESIGN_PROCESS, REPAIR_PROCESS, PROCESS_PROMISES } from '../data/process';
@@ -117,35 +118,7 @@ const faqs = [FAQS[0], FAQS[1], FAQS[3], FAQS[4]];
               </div>
             </div>
 
-            <div class="tl" data-scroll-scene="line">
-              <span class="tl__rail" aria-hidden="true">
-                <span class="tl__fill" />
-              </span>
-              <ol class="tl__list">
-              {t.steps.map((s, i) => (
-                <li class="tl__step" data-reveal style={`--d:${Math.min(i, 2) * 60}`}>
-                  <span class="tl__node" aria-hidden="true">
-                    <span />
-                  </span>
-                  <div class="tl__card">
-                    <div class="tl__top">
-                      <span class="tl__no">{s.no}</span>
-                      <span class="mono xs tl__of">
-                        Step {s.no} / {String(t.steps.length).padStart(2, '0')}
-                      </span>
-                    </div>
-                    <h3 class="h3 tl__title">{s.title}</h3>
-                    <p class="tl__text">{s.text}</p>
-                    <ul class="cluster">
-                      {s.tags.map((tag) => (
-                        <li class="chip">{tag}</li>
-                      ))}
-                    </ul>
-                  </div>
-                </li>
-              ))}
-              </ol>
-            </div>
+            <Timeline steps={t.steps} />
           </div>
         </section>
 
@@ -264,93 +237,6 @@ const faqs = [FAQS[0], FAQS[1], FAQS[3], FAQS[4]];
     height: 1.1rem;
     margin-top: 0.1em;
     color: var(--accent);
-  }
-
-  /* Timeline */
-  .tl {
-    --p: 0;
-    position: relative;
-    padding-left: 3rem;
-  }
-  .tl__list {
-    display: grid;
-    gap: 1.25rem;
-  }
-  .tl__rail {
-    position: absolute;
-    left: 0.95rem;
-    top: 1.5rem;
-    bottom: 1.5rem;
-    width: 2px;
-    background: var(--line);
-    border-radius: 2px;
-    overflow: hidden;
-  }
-  .tl__fill {
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(180deg, var(--gold-300, #f2cf72), var(--accent));
-    transform-origin: top;
-    transform: scaleY(var(--p));
-    box-shadow: 0 0 12px var(--accent);
-  }
-  .tl__step {
-    position: relative;
-  }
-  .tl__node {
-    position: absolute;
-    left: -3rem;
-    top: 1.75rem;
-    display: grid;
-    place-items: center;
-    width: 2rem;
-    height: 2rem;
-    border-radius: 50%;
-    background: var(--bg);
-    border: 1px solid var(--line-2, var(--line));
-  }
-  .tl__node span {
-    width: 0.6rem;
-    height: 0.6rem;
-    border-radius: 50%;
-    border: 2px solid var(--accent);
-  }
-  .tl__card {
-    display: grid;
-    gap: 0.9rem;
-    padding: clamp(1.4rem, 1rem + 1.2vw, 2rem);
-    border: 1px solid var(--line);
-    border-radius: 1.25rem;
-    background: var(--surface, rgba(255, 255, 255, 0.02));
-    transition: border-color 0.35s, transform 0.5s var(--ease-out);
-  }
-  .tl__step:hover .tl__card {
-    border-color: color-mix(in srgb, var(--accent) 45%, transparent);
-    transform: translateX(4px);
-  }
-  .tl__top {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-end;
-  }
-  .tl__no {
-    font-family: var(--font-display);
-    font-stretch: 125%;
-    font-weight: 700;
-    font-size: clamp(2.4rem, 1.8rem + 1.8vw, 3.4rem);
-    line-height: 0.85;
-    color: transparent;
-    -webkit-text-stroke: 1.2px var(--accent);
-  }
-  .tl__of {
-    color: var(--fg-dim);
-  }
-  .tl__title {
-    font-size: clamp(1.25rem, 1.05rem + 0.7vw, 1.6rem);
-  }
-  .tl__text {
-    color: var(--fg-dim);
-    max-width: 62ch;
   }
 
   /* Promises */

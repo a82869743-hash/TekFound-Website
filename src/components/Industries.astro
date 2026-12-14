@@ -1,4 +1,9 @@
 ---
+/**
+ * Industries we serve — each card reads like an instrument channel: a live
+ * "scope" strip whose signature trace (square wave, surge, ripple, heartbeat,
+ * ramp, decay) draws itself on reveal, plus the field stresses we design for.
+ */
 import Icon from './Icon.astro';
 import SectionHead from './SectionHead.astro';
 import { INDUSTRIES } from '../data/services';
@@ -6,6 +11,77 @@ interface Props {
   refCode?: string;
 }
 const { refCode = 'U9' } = Astro.props;
+
+const VW = 320;
+const VH = 64;
+const fmt = (pts: [number, number][]) => 'M' + pts.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join(' L');
+function signal(kind: string): string {
+  const pts: [number, number][] = [];
+  switch (kind) {
+    case 'square': {
+      // digital I/O with slight edge overshoot
+      const widths = [26, 34, 18, 40, 22, 30, 26, 38, 22, 44, 30, 36];
+      let x = 0;
+      let high = false;
+      pts.push([0, 48]);
+      for (const w of widths) {
+        const y = high ? 16 : 48;
+        pts.push([x, y + (high ? -4 : 4)], [x + 2, y], [x + w, y]);
+        x += w;
+        high = !high;
+        if (x > VW) break;
+      }
+      break;
+    }
+    case 'surge':
+      for (let x = 0; x <= VW; x += 2) {
+        let y = 32 - 11 * Math.sin((x / VW) * Math.PI * 6);
+        const d = x - 196;
+        if (d >= 0 && d < 60) y -= 26 * Math.exp(-d / 9) * Math.cos(d / 2.2); // transient + ringing
+        pts.push([x, Math.max(3, Math.min(VH - 3, y))]);
+      }
+      break;
+    case 'ripple':
+      for (let x = 0; x <= VW; x += 2) {
+        const soft = 1 - Math.exp(-x / 18);
+        pts.push([x, 54 - 30 * soft + 1.6 * Math.sin(x / 2.6) * soft]);
+      }
+      break;
+    case 'pulse': {
+      const beat = (x: number) => {
+        const t = x % 106;
+        if (t < 40) return 36;
+        if (t < 48) return 36 - 5 * Math.sin(((t - 40) / 8) * Math.PI);
+        if (t < 52) return 36;
+        if (t < 55) return 36 + (t - 52) * 3;
+        if (t < 60) return 45 - (t - 55) * 8.2;
+        if (t < 65) return 4 + (t - 60) * 9.4;
+        if (t < 68) return 51 - (t - 65) * 5;
+        if (t < 80) return 36;
+        if (t < 92) return 36 - 7 * Math.sin(((t - 80) / 12) * Math.PI);
+        return 36;
+      };
+      for (let x = 0; x <= VW; x += 1) pts.push([x, beat(x + 20)]);
+      break;
+    }
+    case 'ramp': {
+      const steps = 6;
+      const w = VW / steps;
+      for (let i = 0; i < steps; i++) {
+        const y = 54 - i * 8.4;
+        pts.push([i * w, y], [i * w + w * 0.72, y], [i * w + w, y - 8.4]);
+      }
+      break;
+    }
+    case 'decay':
+      for (let x = 0; x <= VW; x += 2) pts.push([x, 32 - 24 * Math.exp(-x / 120) * Math.sin(x / 9)]);
+      break;
+    default:
+      pts.push([0, 32], [VW, 32]);
+  }
+  return fmt(pts);
+}
+const cards = INDUSTRIES.map((it) => ({ ...it, d: signal(it.signal) }));
 ---
 
 <section class="ind section" aria-labelledby="ind-title">
@@ -13,13 +89,34 @@ const { refCode = 'U9' } = Astro.props;
     <SectionHead refCode={refCode} label="Industries we serve" title="Built for environments" accent="that don’t forgive." id="ind-title" align="split" lead="Surges, ground loops, heat, dust and 24×7 duty cycles — we design and repair for the conditions your hardware actually lives in." />
     <ul role="list" class="ind__grid">
       {
-        INDUSTRIES.map((it, i) => (
-          <li class="ind__card fiducials" data-reveal data-spotlight style={`--d:${i * 70}`}>
-            <span class="icon-badge">
-              <Icon name={it.icon} />
-            </span>
-            <h3 class="h4">{it.title}</h3>
-            <p>{it.text}</p>
+        cards.map((it, i) => (
+          <li class="ind__card" data-reveal style={`--d:${(i % 3) * 110 + Math.floor(i / 3) * 60}`}>
+            <div class="ind__top">
+              <span class="ind__no">{String(i + 1).padStart(2, '0')}</span>
+              <span class="ind__icon">
+                <Icon name={it.icon} size={22} />
+              </span>
+            </div>
+            <h3 class="ind__title">{it.title}</h3>
+            <p class="ind__text">{it.text}</p>
+
+            <div class="ind__scope" aria-hidden="true">
+              <span class="ind__scope-k">
+                <span class="ind__ch">CH{i + 1}</span>
+                {it.scope}
+              </span>
+              <svg viewBox={`0 0 ${VW} ${VH}`} preserveAspectRatio="none">
+                <path d={it.d} class="ind__glow"/>
+                <path d={it.d} class="ind__sig"/>
+              </svg>
+              <span class="ind__scan" />
+            </div>
+
+            <ul role="list" class="ind__tags" aria-label="Conditions we design for">
+              {it.stress.map((t) => (
+                <li>{t}</li>
+              ))}
+            </ul>
           </li>
         ))
       }
@@ -33,37 +130,219 @@ const { refCode = 'U9' } = Astro.props;
   }
   .ind__grid {
     display: grid;
-    gap: 1px;
-    border-radius: var(--radius-xl);
-    overflow: hidden;
-    border: 1px solid var(--line);
-    background: var(--line);
-  }
-  @media (min-width: 640px) {
-    .ind__grid {
-      grid-template-columns: repeat(2, 1fr);
-    }
-  }
-  @media (min-width: 1024px) {
-    .ind__grid {
-      grid-template-columns: repeat(3, 1fr);
-    }
-  }
-  .ind__card {
-    position: relative;
-    display: grid;
-    align-content: start;
     gap: 1rem;
-    padding: 2.25rem 2rem;
-    background: var(--ink-900);
+  }
+  @media (min-width: 680px) {
+    .ind__grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (min-width: 1080px) {
+    .ind__grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  .ind__card {
+    --sig: var(--gold-300);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+    padding: clamp(1.35rem, 1rem + 1vw, 1.9rem);
+    border-radius: 22px;
+    border: 1px solid var(--line);
+    background:
+      radial-gradient(90% 70% at 100% 0%, rgba(232, 182, 62, 0.05), transparent 60%),
+      linear-gradient(180deg, #131316, #0e0e11);
     color: var(--fg-dim);
-    transition: background-color 0.4s;
+    isolation: isolate;
+    overflow: hidden;
   }
-  .ind__card:hover {
-    background: var(--ink-850);
+  /* hover outline as an overlay (keeps the global reveal transition untouched) */
+  .ind__card::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    border: 1px solid rgba(232, 182, 62, 0.45);
+    box-shadow: inset 0 0 40px -10px rgba(232, 182, 62, 0.18);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.45s var(--ease-out);
   }
-  .ind__card h3 {
+  .ind__card:hover::after {
+    opacity: 1;
+  }
+  /* charge line along the top edge */
+  .ind__card::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--gold-300), transparent);
+    transform: scaleX(0);
+    transition: transform 1.2s var(--ease-out);
+    transition-delay: calc(var(--d, 0) * 1ms + 200ms);
+  }
+  .ind__card:global(.is-in)::before {
+    transform: scaleX(1);
+  }
+
+  .ind__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .ind__no {
+    font-family: var(--font-mono);
+    font-size: var(--fs-xs);
+    letter-spacing: 0.1em;
+    color: var(--gold-400);
+  }
+  .ind__icon {
+    display: grid;
+    place-items: center;
+    width: 46px;
+    height: 46px;
+    border-radius: 14px;
+    border: 1px solid rgba(232, 182, 62, 0.3);
+    background: rgba(232, 182, 62, 0.07);
+    color: var(--gold-300);
+    transition:
+      transform 0.6s var(--ease-out),
+      background-color 0.4s,
+      color 0.4s;
+  }
+  .ind__card:hover .ind__icon {
+    transform: rotate(-8deg) scale(1.06);
+    background: var(--gold-400);
+    color: var(--accent-ink);
+  }
+  .ind__title {
+    margin-top: 0.4rem;
+    font-family: var(--font-display);
+    font-stretch: 110%;
+    font-weight: 600;
+    font-size: clamp(1.15rem, 1rem + 0.45vw, 1.35rem);
+    line-height: 1.18;
+    letter-spacing: -0.02em;
     color: var(--fg);
-    margin-top: 0.5rem;
+    text-wrap: balance;
+  }
+  .ind__text {
+    font-size: 0.95rem;
+    line-height: 1.6;
+  }
+
+  /* oscilloscope strip */
+  .ind__scope {
+    position: relative;
+    margin-top: auto;
+    height: 96px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background-color: #09090b;
+    background-image:
+      linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+    background-size: 100% 25%, 10% 100%;
+    background-position: 0 -1px, -1px 0;
+    overflow: hidden;
+  }
+  .ind__scope-k {
+    position: absolute;
+    left: 0.6rem;
+    top: 0.45rem;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-family: var(--font-mono);
+    font-size: 0.6rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--fg-mute);
+  }
+  .ind__ch {
+    padding: 0.1rem 0.35rem;
+    border-radius: 4px;
+    background: var(--gold-400);
+    color: var(--accent-ink);
+    font-weight: 600;
+  }
+  .ind__scope svg {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 4px;
+    width: 100%;
+    height: 62px;
+    overflow: visible;
+  }
+  .ind__scope path {
+    fill: none;
+    vector-effect: non-scaling-stroke;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+  /* the trace sweeps in left → right like a scope acquisition */
+  .ind__scope svg {
+    clip-path: inset(-10px 100% -10px 0);
+    transition: clip-path 1.8s cubic-bezier(0.45, 0, 0.2, 1);
+    transition-delay: calc(var(--d, 0) * 1ms + 350ms);
+  }
+  .ind__sig {
+    stroke: var(--sig);
+    stroke-width: 1.6;
+  }
+  .ind__glow {
+    stroke: rgba(232, 182, 62, 0.22);
+    stroke-width: 6;
+  }
+  .ind__card:global(.is-in) .ind__scope svg {
+    clip-path: inset(-10px 0 -10px 0);
+  }
+  .ind__scan {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 36%;
+    background: linear-gradient(90deg, transparent, rgba(243, 217, 139, 0.1) 80%, rgba(243, 217, 139, 0.35) 99%, transparent);
+    transform: translateX(-100%);
+    pointer-events: none;
+  }
+  .ind__card:hover .ind__scan {
+    animation: indScan 1.6s linear infinite;
+  }
+  @keyframes indScan {
+    to {
+      transform: translateX(290%);
+    }
+  }
+
+  .ind__tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+  .ind__tags li {
+    padding: 0.32rem 0.65rem;
+    border-radius: 999px;
+    border: 1px solid var(--line-2);
+    font-size: 0.75rem;
+    color: #cfcabf;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ind__scope svg {
+      clip-path: none;
+      transition: none;
+    }
+    .ind__card:hover .ind__scan {
+      animation: none;
+    }
   }
 </style>

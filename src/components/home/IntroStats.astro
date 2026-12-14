@@ -1,6 +1,33 @@
 ---
+/**
+ * "Who we are" — statement + an instrument-panel bento. The lead card is a
+ * sign-off chain (each stage passes in sequence, then the board is stamped),
+ * and every stat carries its own micro-visual: experience ticks, a 6-layer
+ * stack that separates, a 72 h thermal curve and an NDA seal ring.
+ */
 import Icon from '../Icon.astro';
 import { STATS } from '../../data/company';
+
+const STAGES = [
+  { k: 'Theory', t: 'Theoretical calculation', d: 'Ratings, margins & thermal maths', icon: 'target' },
+  { k: 'Bench', t: 'Thorough bench validation', d: 'Waveforms, probing & burn-in', icon: 'wave' },
+  { k: 'Field', t: 'Real-world working performance', d: 'Live duty on the factory floor', icon: 'factory' },
+];
+const stat = (v: number) => STATS.find((s) => s.value === v)!;
+const years = stat(12);
+const layers = stat(6);
+const burn = stat(72);
+const nda = stat(100);
+
+// 72 h thermal profile: fast rise, then a flat, stable plateau with tiny ripple
+const curve = (() => {
+  const pts: string[] = [];
+  for (let x = 0; x <= 200; x += 4) {
+    const y = 58 - 40 * (1 - Math.exp(-x / 26)) + (x > 70 ? Math.sin(x / 5) * 0.8 : 0);
+    pts.push(`${x} ${y.toFixed(1)}`);
+  }
+  return 'M' + pts.join(' L');
+})();
 ---
 
 <section class="intro theme-paper section" aria-labelledby="intro-title">
@@ -16,25 +43,93 @@ import { STATS } from '../../data/company';
     </p>
 
     <div class="bento">
-      <article class="bento__cell bento__cell--lead" data-reveal>
-        <p class="kbd-num">Three-stage proven engineering</p>
-        <ol role="list" class="stages">
-          <li><span>01</span> Theoretical calculation</li>
-          <li><span>02</span> Thorough bench validation</li>
-          <li><span>03</span> Real-world working performance</li>
+      <!-- Lead: sign-off chain -->
+      <article class="chain" data-reveal>
+        <div class="chain__head">
+          <p class="chain__eyebrow">Three-stage proven engineering</p>
+          <span class="chain__rev">Sign-off gate</span>
+        </div>
+        <ol role="list" class="chain__list">
+          {
+            STAGES.map((s, i) => (
+              <li class="chain__step" style={`--i:${i}`}>
+                <span class="chain__node">
+                  <Icon name={s.icon} size={20} />
+                </span>
+                <div class="chain__body">
+                  <p class="chain__k">
+                    Stage {String(i + 1).padStart(2, '0')} · {s.k}
+                  </p>
+                  <p class="chain__t">{s.t}</p>
+                  <p class="chain__d">{s.d}</p>
+                </div>
+                <span class="chain__pass">
+                  <Icon name="check" size={14} /> Pass
+                </span>
+              </li>
+            ))
+          }
         </ol>
-        <p class="muted small">Hardware is signed off only when it passes all three — not when it simply looks right in CAD.</p>
+        <div class="chain__sign">
+          <span class="chain__stamp" aria-hidden="true">
+            Signed
+            <b>off</b>
+          </span>
+          <p>Hardware is signed off only when it passes all three — not when it simply looks right in CAD.</p>
+        </div>
       </article>
-      {
-        STATS.filter((s) => s.value !== 3).map((s, i) => (
-          <article class="bento__cell" data-reveal style={`--d:${i * 80}`}>
-            <p class="bento__num">
-              <span data-odometer={`${s.value}${s.suffix}`}>{`${s.value}${s.suffix}`}</span>
-            </p>
-            <p class="bento__label">{s.label}</p>
-          </article>
-        ))
-      }
+
+      <!-- 12+ years -->
+      <article class="stat" data-reveal style="--d:80">
+        <div class="stat__head"><span>EXP</span><span>yrs</span></div>
+        <p class="stat__num"><span data-odometer={`${years.value}${years.suffix}`}>{`${years.value}${years.suffix}`}</span></p>
+        <div class="stat__viz viz-ticks" aria-hidden="true">
+          {Array.from({ length: 13 }, (_, i) => <i style={`--i:${i}`} />)}
+        </div>
+        <p class="stat__label">{years.label}</p>
+      </article>
+
+      <!-- 6 layers -->
+      <article class="stat" data-reveal style="--d:160">
+        <div class="stat__head"><span>STACK-UP</span><span>layers</span></div>
+        <div class="stat__row">
+          <p class="stat__num"><span data-odometer={`${layers.value}${layers.suffix}`}>{`${layers.value}${layers.suffix}`}</span></p>
+          <div class="viz-stack" aria-hidden="true">
+            {Array.from({ length: 6 }, (_, i) => <i style={`--i:${i}`} />)}
+          </div>
+        </div>
+        <p class="stat__label">{layers.label}</p>
+      </article>
+
+      <!-- 72h burn-in -->
+      <article class="stat" data-reveal style="--d:240">
+        <div class="stat__head"><span>BURN-IN</span><span>hours</span></div>
+        <p class="stat__num"><span data-odometer={`${burn.value}${burn.suffix}`}>{`${burn.value}${burn.suffix}`}</span></p>
+        <div class="stat__viz viz-curve" aria-hidden="true">
+          <svg viewBox="0 0 200 64" preserveAspectRatio="none">
+            <path d={curve} />
+          </svg>
+          <span class="viz-curve__axis"><span>0h</span><span>24h</span><span>48h</span><span>72h</span></span>
+        </div>
+        <p class="stat__label">{burn.label}</p>
+      </article>
+
+      <!-- 100% NDA -->
+      <article class="stat" data-reveal style="--d:320">
+        <div class="stat__head"><span>CONFIDENTIAL</span><span>NDA</span></div>
+        <p class="stat__num"><span data-odometer={`${nda.value}${nda.suffix}`}>{`${nda.value}${nda.suffix}`}</span></p>
+        <div class="stat__seal">
+          <div class="viz-ring" aria-hidden="true">
+            <svg viewBox="0 0 48 48">
+              <circle cx="24" cy="24" r="20" class="track" />
+              <circle cx="24" cy="24" r="20" class="fill" pathLength="100" />
+            </svg>
+            <Icon name="shield" size={16} />
+          </div>
+          <span>Files handled by authorised engineers only</span>
+        </div>
+        <p class="stat__label">{nda.label}</p>
+      </article>
     </div>
   </div>
 </section>
@@ -60,81 +155,489 @@ import { STATS } from '../../data/company';
   .intro__statement :global(.accent) {
     font-size: 1.1em;
   }
+
   .bento {
     display: grid;
     gap: 1rem;
     margin-top: clamp(3.5rem, 2rem + 5vw, 6.5rem);
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  @media (min-width: 900px) {
+  @media (min-width: 960px) {
     .bento {
-      grid-template-columns: repeat(4, 1fr);
+      grid-template-columns: repeat(4, minmax(0, 1fr));
     }
   }
-  .bento__cell {
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    gap: 2rem;
-    min-height: 210px;
-    padding: 1.5rem;
-    border-radius: var(--radius-lg);
-    background: var(--surface-solid);
-    border: 1px solid var(--line);
-  }
-  .bento__cell--lead {
-    grid-column: 1 / -1;
-    background: var(--ink-900);
-    color: #efece6;
-    border-color: var(--ink-900);
+
+  /* ---------- lead: sign-off chain ---------- */
+  .chain {
     --fg: #efece6;
     --fg-dim: #b2aca1;
     --line: rgba(255, 255, 255, 0.1);
-    gap: 1.25rem;
+    grid-column: 1 / -1;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+    padding: clamp(1.4rem, 1rem + 1.4vw, 2.25rem);
+    border-radius: var(--radius-lg);
+    color: var(--fg);
+    background:
+      radial-gradient(70% 60% at 100% 0%, rgba(232, 182, 62, 0.14), transparent 60%),
+      linear-gradient(180deg, #121215, #0b0b0d);
+    overflow: hidden;
+    isolation: isolate;
   }
-  @media (min-width: 900px) {
-    .bento__cell--lead {
+  .chain::before {
+    /* faint PCB grid */
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background-image:
+      linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+    background-size: 28px 28px;
+    mask-image: linear-gradient(180deg, #000, transparent 85%);
+  }
+  @media (min-width: 960px) {
+    .chain {
       grid-column: span 2;
       grid-row: span 2;
     }
   }
-  .bento__cell--lead .kbd-num {
-    color: var(--gold-400);
-  }
-  .stages {
-    display: grid;
-    gap: 0;
-  }
-  .stages li {
+  .chain__head {
     display: flex;
-    align-items: baseline;
+    justify-content: space-between;
+    align-items: center;
     gap: 1rem;
-    padding: 0.9rem 0;
-    border-bottom: 1px solid var(--line);
-    font-family: var(--font-display);
-    font-stretch: 110%;
-    font-weight: 560;
-    font-size: clamp(1.2rem, 1rem + 0.9vw, 1.7rem);
-    letter-spacing: -0.015em;
   }
-  .stages span {
+  .chain__eyebrow,
+  .chain__rev {
     font-family: var(--font-mono);
     font-size: var(--fs-xs);
-    color: var(--gold-400);
-    font-weight: 400;
+    letter-spacing: 0.08em;
   }
-  .bento__num {
+  .chain__eyebrow {
+    color: var(--gold-400);
+  }
+  .chain__rev {
+    padding: 0.25rem 0.55rem;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    font-size: 0.62rem;
+    color: #8f897e;
+  }
+  .chain__list {
+    position: relative;
+    display: grid;
+    gap: 0.6rem;
+  }
+  /* connector trace that charges top → bottom */
+  .chain__list::before,
+  .chain__list::after {
+    content: '';
+    position: absolute;
+    left: 23px;
+    top: 28px;
+    bottom: 28px;
+    width: 2px;
+    border-radius: 2px;
+    background: rgba(255, 255, 255, 0.1);
+  }
+  .chain__list::after {
+    background: linear-gradient(180deg, var(--gold-200), var(--gold-500));
+    box-shadow: 0 0 12px rgba(232, 182, 62, 0.6);
+    transform: scaleY(0);
+    transform-origin: top;
+    transition: transform 1.6s cubic-bezier(0.6, 0, 0.2, 1) 0.5s;
+  }
+  .chain:global(.is-in) .chain__list::after {
+    transform: scaleY(1);
+  }
+  .chain__step {
+    --at: calc(0.55s + var(--i) * 0.6s);
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: 48px 1fr auto;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.85rem 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .chain__step:last-child {
+    border-bottom: 0;
+  }
+  .chain__node {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: #141418;
+    color: #8f897e;
+    transition:
+      color 0.5s var(--at),
+      border-color 0.5s var(--at),
+      background-color 0.5s var(--at),
+      box-shadow 0.6s var(--at);
+  }
+  .chain:global(.is-in) .chain__node {
+    color: var(--accent-ink);
+    border-color: var(--gold-400);
+    background: var(--gold-400);
+    box-shadow:
+      0 0 0 5px rgba(232, 182, 62, 0.12),
+      0 0 24px rgba(232, 182, 62, 0.45);
+  }
+  .chain__k {
+    font-family: var(--font-mono);
+    font-size: var(--fs-micro);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #8f897e;
+  }
+  .chain__t {
+    font-family: var(--font-display);
+    font-stretch: 110%;
+    font-weight: 600;
+    font-size: clamp(1.15rem, 0.95rem + 0.8vw, 1.6rem);
+    line-height: 1.15;
+    letter-spacing: -0.015em;
+  }
+  .chain__d {
+    font-size: var(--fs-sm);
+    color: var(--fg-dim);
+  }
+  .chain__pass {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.35rem 0.6rem;
+    border-radius: 999px;
+    border: 1px solid rgba(110, 200, 130, 0.35);
+    background: rgba(110, 200, 130, 0.1);
+    color: #9fe0ae;
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    opacity: 0;
+    transform: translate3d(-8px, 0, 0) scale(0.9);
+    transition:
+      opacity 0.4s var(--at),
+      transform 0.6s var(--ease-out) var(--at);
+  }
+  .chain:global(.is-in) .chain__pass {
+    opacity: 1;
+    transform: none;
+  }
+  .chain__sign {
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+    margin-top: auto;
+    padding-top: 1.25rem;
+    border-top: 1px dashed rgba(255, 255, 255, 0.16);
+  }
+  .chain__sign p {
+    font-size: var(--fs-sm);
+    color: var(--fg-dim);
+    max-width: 44ch;
+  }
+  .chain__stamp {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 84px;
+    height: 84px;
+    border-radius: 50%;
+    border: 2px solid var(--gold-400);
+    outline: 1px dashed rgba(232, 182, 62, 0.5);
+    outline-offset: 4px;
+    color: var(--gold-300);
+    font-family: var(--font-mono);
+    font-size: 0.6rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    line-height: 1.1;
+    text-align: center;
+    align-content: center;
+    opacity: 0;
+    transform: rotate(-24deg) scale(1.6);
+    transition:
+      opacity 0.25s 2.5s,
+      transform 0.55s cubic-bezier(0.3, 1.6, 0.5, 1) 2.5s;
+  }
+  .chain__stamp b {
+    display: block;
+    font-family: var(--font-display);
+    font-stretch: 120%;
+    font-size: 1.1rem;
+    letter-spacing: 0.04em;
+    color: var(--gold-400);
+  }
+  .chain:global(.is-in) .chain__stamp {
+    opacity: 1;
+    transform: rotate(-12deg) scale(1);
+  }
+
+  /* ---------- stat cards ---------- */
+  .stat {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    min-height: 236px;
+    padding: 1.35rem 1.4rem 1.4rem;
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--line);
+    background: var(--surface-solid);
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.8) inset, 0 18px 40px -30px rgba(20, 18, 12, 0.35);
+    overflow: hidden;
+  }
+  .stat::after {
+    /* gold hairline that charges along the bottom edge */
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 2px;
+    background: var(--gold-grad);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 1.4s var(--ease-out);
+    transition-delay: calc(var(--d, 0) * 1ms + 400ms);
+  }
+  .stat:global(.is-in)::after {
+    transform: scaleX(1);
+  }
+  .stat__head {
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--fg-mute);
+  }
+  .stat__head span:first-child {
+    color: var(--accent);
+  }
+  .stat__row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+  .stat__num {
     font-family: var(--font-display);
     font-stretch: 120%;
     font-weight: 650;
-    font-size: clamp(3rem, 2rem + 3.6vw, 5rem);
+    font-size: clamp(2.8rem, 1.9rem + 3vw, 4.6rem);
     line-height: 1;
     letter-spacing: -0.04em;
     color: var(--fg);
   }
-  .bento__label {
+  .stat__label {
+    margin-top: auto;
     font-size: var(--fs-sm);
     color: var(--fg-dim);
-    max-width: 24ch;
+    max-width: 26ch;
+  }
+  .stat__viz {
+    width: 100%;
+  }
+
+  /* 12 experience ticks */
+  .viz-ticks {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    height: 30px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--line);
+  }
+  .viz-ticks i {
+    width: 3px;
+    height: 100%;
+    border-radius: 2px;
+    background: rgba(20, 18, 12, 0.1);
+    transform: scaleY(0.3);
+    transform-origin: bottom;
+    transition:
+      transform 0.6s var(--ease-out),
+      background-color 0.4s;
+    transition-delay: calc(500ms + var(--i) * 70ms);
+  }
+  .viz-ticks i:nth-child(4n + 1) {
+    height: 100%;
+  }
+  .viz-ticks i:not(:nth-child(4n + 1)) {
+    height: 55%;
+  }
+  .viz-ticks i:last-child {
+    height: 100%;
+    background: rgba(20, 18, 12, 0.1);
+    box-shadow: 0 0 0 0 rgba(232, 182, 62, 0);
+  }
+  :global(.is-in) > .viz-ticks i:last-child {
+    background: var(--gold-400);
+    box-shadow: 0 0 0 3px rgba(232, 182, 62, 0.25);
+  }
+  :global(.is-in) > .viz-ticks i {
+    transform: scaleY(1);
+    background: var(--gold-500);
+  }
+
+  /* 6-layer stack that separates */
+  .viz-stack {
+    position: relative;
+    flex: none;
+    width: 86px;
+    height: 78px;
+    perspective: 300px;
+  }
+  .viz-stack i {
+    position: absolute;
+    left: 6px;
+    right: 6px;
+    top: 50%;
+    height: 22px;
+    margin-top: -11px;
+    border-radius: 5px;
+    border: 1.5px solid var(--gold-600);
+    background: rgba(232, 182, 62, 0.16);
+    transform: rotateX(60deg) rotateZ(-30deg) translate3d(0, 0, calc(var(--i) * 2px));
+    transition: transform 0.9s cubic-bezier(0.2, 0.9, 0.2, 1);
+    transition-delay: calc(450ms + (5 - var(--i)) * 60ms);
+  }
+  .viz-stack i:last-child {
+    background: var(--gold-400);
+    border-color: var(--gold-600);
+  }
+  :global(.is-in) .viz-stack i {
+    transform: rotateX(60deg) rotateZ(-30deg) translate3d(0, 0, calc((var(--i) - 2.5) * 12px));
+  }
+
+  /* 72 h thermal curve */
+  .viz-curve {
+    display: grid;
+    gap: 0.35rem;
+  }
+  .viz-curve svg {
+    width: 100%;
+    height: 44px;
+    overflow: visible;
+    border-bottom: 1px solid var(--line);
+    background-image: linear-gradient(90deg, var(--line) 1px, transparent 1px);
+    background-size: 33.33% 100%;
+  }
+  .viz-curve path {
+    fill: none;
+    stroke: var(--gold-600);
+    stroke-width: 2;
+    vector-effect: non-scaling-stroke;
+    stroke-linejoin: round;
+  }
+  /* trace is "drawn" with a left-to-right wipe (dash tricks break with non-scaling strokes) */
+  .viz-curve svg {
+    clip-path: inset(-6px 100% -6px 0);
+    transition: clip-path 1.8s cubic-bezier(0.45, 0, 0.2, 1) 0.6s;
+  }
+  :global(.is-in) > .viz-curve svg {
+    clip-path: inset(-6px 0 -6px 0);
+  }
+  .viz-curve__axis {
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--font-mono);
+    font-size: 0.58rem;
+    letter-spacing: 0.06em;
+    color: var(--fg-mute);
+  }
+
+  /* NDA seal ring */
+  .stat__seal {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    line-height: 1.4;
+    color: var(--fg-mute);
+  }
+  .viz-ring {
+    position: relative;
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    color: var(--gold-600);
+  }
+  .viz-ring svg {
+    position: absolute;
+    inset: 0;
+    transform: rotate(-90deg);
+  }
+  .viz-ring circle {
+    fill: none;
+    stroke-width: 3;
+  }
+  .viz-ring .track {
+    stroke: rgba(20, 18, 12, 0.1);
+  }
+  .viz-ring .fill {
+    stroke: var(--gold-500);
+    stroke-linecap: round;
+    stroke-dasharray: 100;
+    stroke-dashoffset: 100;
+    transition: stroke-dashoffset 1.6s cubic-bezier(0.45, 0, 0.2, 1) 0.7s;
+  }
+  :global(.is-in) .viz-ring .fill {
+    stroke-dashoffset: 0;
+  }
+
+  @media (max-width: 559px) {
+    .bento {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .chain__step {
+      grid-template-columns: 44px 1fr;
+    }
+    .chain__node {
+      width: 44px;
+      height: 44px;
+    }
+    .chain__list::before,
+    .chain__list::after {
+      left: 21px;
+    }
+    .chain__pass {
+      grid-column: 2;
+      justify-self: start;
+    }
+    .stat {
+      min-height: 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .chain__stamp,
+    .chain__pass,
+    .chain__node,
+    .viz-ticks i,
+    .viz-stack i,
+    .viz-curve svg,
+    .viz-ring .fill,
+    .stat::after,
+    .chain__list::after {
+      transition-duration: 0.01s !important;
+      transition-delay: 0s !important;
+    }
   }
 </style>

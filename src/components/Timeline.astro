@@ -1,0 +1,272 @@
+---
+/**
+ * Scroll-filled process timeline (used on /process/ and the home "How we work").
+ * main.ts drives it via data-scroll-scene="line": --p is written to the rail only
+ * (data-p-target) and nodes get .is-lit once the gold fill has passed them.
+ */
+import type { Step } from '../data/process';
+interface Props {
+  steps: Step[];
+  compact?: boolean;
+}
+const { steps, compact = false } = Astro.props;
+const total = String(steps.length).padStart(2, '0');
+---
+
+<div class:list={['tl', { 'tl--compact': compact }]} data-scroll-scene="line">
+  <span class="tl__rail" aria-hidden="true" data-p-target>
+    <span class="tl__fill"></span>
+    <span class="tl__head"></span>
+  </span>
+  <ol class="tl__list">
+    {
+      steps.map((s, i) => (
+        <li class="tl__step" data-reveal style={`--d:${Math.min(i, 2) * 60}`}>
+          <span class="tl__node" aria-hidden="true" data-tl-node>
+            <span />
+          </span>
+          <div class="tl__card">
+            <div class="tl__top">
+              <span class="tl__no">{s.no}</span>
+              <span class="tl__of">
+                Step {s.no} / {total}
+              </span>
+            </div>
+            <h3 class="tl__title">{s.title}</h3>
+            <p class="tl__text">{s.text}</p>
+            <ul role="list" class="tl__tags">
+              {s.tags.map((tag) => (
+                <li class="chip">{tag}</li>
+              ))}
+            </ul>
+          </div>
+        </li>
+      ))
+    }
+  </ol>
+</div>
+
+<style>
+  .tl {
+    position: relative;
+    padding-left: 3.25rem;
+  }
+  .tl__list {
+    display: grid;
+    gap: 1.25rem;
+  }
+  .tl--compact .tl__list {
+    gap: 1rem;
+  }
+
+  /* rail + fill + travelling spark (all transform-only) */
+  .tl__rail {
+    --p: 0;
+    position: absolute;
+    left: 0.95rem;
+    top: 1.5rem;
+    bottom: 1.5rem;
+    width: 2px;
+    border-radius: 2px;
+    background: var(--line);
+    container-type: size;
+  }
+  .tl__fill {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: linear-gradient(180deg, var(--gold-200), var(--accent) 60%, var(--gold-600));
+    box-shadow: 0 0 14px rgba(232, 182, 62, 0.55);
+    transform-origin: top;
+    transform: scaleY(var(--p));
+    will-change: transform;
+  }
+  .tl__head {
+    position: absolute;
+    left: 50%;
+    top: 0;
+    width: 10px;
+    height: 10px;
+    margin: -5px 0 0 -5px;
+    border-radius: 50%;
+    background: #fff4cf;
+    box-shadow:
+      0 0 0 4px rgba(232, 182, 62, 0.25),
+      0 0 18px 4px rgba(243, 217, 139, 0.75);
+    transform: translateY(calc(var(--p) * 100cqh));
+    opacity: calc(min(var(--p) * 40, 1) * min((1 - var(--p)) * 40, 1));
+    will-change: transform;
+  }
+
+  .tl__step {
+    position: relative;
+  }
+  .tl__node {
+    position: absolute;
+    left: -3.25rem;
+    top: 1.6rem;
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    background: var(--bg);
+    border: 1px solid var(--line-2, var(--line));
+    transition:
+      border-color 0.5s,
+      box-shadow 0.6s var(--ease-out);
+  }
+  .tl__node span {
+    width: 0.6rem;
+    height: 0.6rem;
+    border-radius: 50%;
+    border: 2px solid var(--accent);
+    transition:
+      background-color 0.4s,
+      transform 0.6s var(--ease-out);
+  }
+  .tl__node::after {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    border-radius: 50%;
+    border: 1px solid var(--accent);
+    opacity: 0;
+  }
+  .tl__node.is-lit {
+    border-color: var(--accent);
+    box-shadow:
+      0 0 0 5px var(--accent-soft),
+      0 0 22px rgba(232, 182, 62, 0.45);
+  }
+  .tl__node.is-lit span {
+    background: var(--accent);
+    transform: scale(1.15);
+  }
+  .tl__node.is-lit::after {
+    animation: tlPing 1s var(--ease-out) 1;
+  }
+  @keyframes tlPing {
+    from {
+      opacity: 0.9;
+      transform: scale(1);
+    }
+    to {
+      opacity: 0;
+      transform: scale(2.4);
+    }
+  }
+
+  .tl__card {
+    position: relative;
+    display: grid;
+    gap: 0.85rem;
+    padding: clamp(1.35rem, 1rem + 1.1vw, 2rem);
+    border: 1px solid var(--line);
+    border-radius: 1.25rem;
+    background: var(--surface, rgba(255, 255, 255, 0.02));
+    overflow: hidden;
+    transition:
+      border-color 0.6s,
+      transform 0.6s var(--ease-out);
+  }
+  /* soft gold wash that fades in once the step is reached */
+  .tl__card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: radial-gradient(90% 80% at 0% 0%, var(--accent-soft), transparent 70%);
+    opacity: 0;
+    transition: opacity 0.8s var(--ease-out);
+  }
+  .tl__card {
+    isolation: isolate;
+  }
+  .tl__node.is-lit + .tl__card {
+    border-color: color-mix(in srgb, var(--accent) 40%, transparent);
+  }
+  .tl__node.is-lit + .tl__card::before {
+    opacity: 1;
+  }
+  .tl__step:hover .tl__card {
+    border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+    transform: translateX(4px);
+  }
+  .tl__top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+  }
+  .tl__no {
+    font-family: var(--font-display);
+    font-stretch: 125%;
+    font-weight: 700;
+    font-size: clamp(2.4rem, 1.8rem + 1.8vw, 3.4rem);
+    line-height: 0.85;
+    color: transparent;
+    -webkit-text-stroke: 1.2px var(--accent);
+    /* the outlined number fills with gold when reached (gradient slides up behind the stroke) */
+    background-image: linear-gradient(180deg, #f8dd8a 0%, #e8b63e 50%, transparent 50%);
+    background-size: 100% 200%;
+    background-position: 0 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    transition: background-position 0.9s var(--ease-out);
+  }
+  .tl__node.is-lit + .tl__card .tl__no {
+    background-position: 0 0;
+  }
+  .tl--compact .tl__no {
+    font-size: clamp(2.1rem, 1.6rem + 1.4vw, 2.8rem);
+  }
+  .tl__of {
+    font-family: var(--font-mono);
+    font-size: var(--fs-xs);
+    letter-spacing: 0.06em;
+    color: var(--fg-dim);
+  }
+  .tl__title {
+    font-family: var(--font-display);
+    font-stretch: 110%;
+    font-weight: 600;
+    font-size: clamp(1.2rem, 1.02rem + 0.65vw, 1.55rem);
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    color: var(--fg);
+  }
+  .tl__text {
+    color: var(--fg-dim);
+    max-width: 62ch;
+  }
+  .tl--compact .tl__text {
+    font-size: 0.95rem;
+  }
+  .tl__tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+  @media (max-width: 560px) {
+    .tl {
+      padding-left: 2.6rem;
+    }
+    .tl__rail {
+      left: 0.7rem;
+    }
+    .tl__node {
+      left: -2.6rem;
+      width: 1.6rem;
+      height: 1.6rem;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .tl__head {
+      display: none;
+    }
+    .tl__node.is-lit::after {
+      animation: none;
+    }
+  }
+</style>

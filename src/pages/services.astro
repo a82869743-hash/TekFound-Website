@@ -18,16 +18,6 @@ const crumbs = [
   { name: 'Services', path: '/services/' },
 ];
 
-/** Maps each service to the matching option of the inquiry form (?inquiry=…). */
-const INQUIRY: Record<string, string> = {
-  'hardware-design-pcb-engineering': 'design',
-  'prototyping-board-bring-up': 'design',
-  'hardware-debugging-signal-validation': 'other',
-  'supply-chain-reverse-engineering': 'reverse',
-  'production-support-vendor-coordination': 'pilot',
-  'industrial-pcb-repair': 'repair',
-};
-
 const faqs = [FAQS[2], FAQS[3], FAQS[6], FAQS[4], FAQS[5]];
 const half = Math.ceil(CAPABILITY_TAGS.length / 2);
 const tagRows = [CAPABILITY_TAGS.slice(0, half), CAPABILITY_TAGS.slice(half)];
@@ -141,7 +131,7 @@ const tagRows = [CAPABILITY_TAGS.slice(0, half), CAPABILITY_TAGS.slice(half)];
                     ))}
                   </ul>
                   <div class="svc__ctas">
-                    <a href={`/contact/?inquiry=${INQUIRY[s.id]}`} class="btn btn--primary btn--sm">
+                    <a href={`/contact/?inquiry=${s.inquiry}`} class="btn btn--primary btn--sm">
                       Discuss this service <Icon name="arrow" />
                     </a>
                     <a

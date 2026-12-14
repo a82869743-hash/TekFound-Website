@@ -1,8 +1,27 @@
 ---
-/** Numbered service rows (reference: "Aero Noir" numbered list) with an expanding detail panel. */
+/**
+ * "What we engineer" — a coverflow card carousel. Every card shows the full story
+ * (summary, deliverables, capabilities, actions) so nothing hides behind a tap:
+ * the centre card is lifted and outlined in gold, neighbours fan out in 3D.
+ * Filters, arrows, dots, drag/swipe and arrow keys all drive the same state.
+ * Without JS it degrades to a horizontal scroll-snap row.
+ */
 import Icon from '../Icon.astro';
 import SectionHead from '../SectionHead.astro';
 import { SERVICES } from '../../data/services';
+
+const GROUPS = {
+  engineering: 'Engineering',
+  production: 'Production',
+  repair: 'Repair',
+} as const;
+const FILTERS = [
+  { key: 'all', label: 'All', icon: 'grid' },
+  { key: 'engineering', label: 'Engineering', icon: 'chip' },
+  { key: 'production', label: 'Production', icon: 'factory' },
+  { key: 'repair', label: 'Repair', icon: 'repair' },
+].map((f) => ({ ...f, count: f.key === 'all' ? SERVICES.length : SERVICES.filter((s) => s.group === f.key).length }));
+const total = String(SERVICES.length).padStart(2, '0');
 ---
 
 <section class="svx section" aria-labelledby="svx-title">
@@ -17,176 +36,798 @@ import { SERVICES } from '../../data/services';
       lead="From the first schematic to the last burn-in report — design, prototyping, validation, lifecycle support, production and component-level repair under one roof."
     />
 
-    <div class="svx__list" role="list">
+    <div class="svx__bar" data-reveal>
+      <div class="svx__filters" role="group" aria-label="Filter services">
+        {
+          FILTERS.map((f) => (
+            <button type="button" class="svx__filter" data-svx-filter={f.key} aria-pressed={f.key === 'all' ? 'true' : 'false'}>
+              <Icon name={f.icon} size={16} />
+              <span>{f.label}</span>
+              <span class="svx__filter-n mono">{f.count}</span>
+            </button>
+          ))
+        }
+      </div>
+      <div class="svx__nav">
+        <p class="svx__pos mono" aria-hidden="true">
+          <b data-svx-cur>01</b><span>/</span><span data-svx-total>{total}</span>
+        </p>
+        <button type="button" class="svx__arrow" data-svx-prev aria-label="Previous service">
+          <Icon name="arrow-left" />
+        </button>
+        <button type="button" class="svx__arrow" data-svx-next aria-label="Next service">
+          <Icon name="arrow" />
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="svx__stage" data-svx role="region" aria-roledescription="carousel" aria-label="Our services" tabindex="-1">
+    <p class="visually-hidden" aria-live="polite" data-svx-live></p>
+    <div class="svx__track" data-svx-track>
       {
         SERVICES.map((s, i) => (
-          <details class="svx__row" name="services" open={i === 0} role="listitem" data-reveal style={`--d:${i * 60}`}>
-            <summary class="svx__sum">
-              <span class="svx__no mono">{String(i + 1).padStart(2, '0')}</span>
-              <span class="svx__title">{s.title}</span>
-              <span class="svx__code mono">{s.code}</span>
-              <span class="svx__toggle" aria-hidden="true">
-                <Icon name="plus" />
+          <article
+            class="svx__card"
+            data-svx-card
+            data-group={s.group}
+            aria-roledescription="slide"
+            aria-label={`${i + 1} of ${SERVICES.length}: ${s.short}`}
+          >
+            <span class="svx__glow" aria-hidden="true" />
+            <span class="svx__ghost" aria-hidden="true">
+              {String(i + 1).padStart(2, '0')}
+            </span>
+            <div class="svx__head">
+              <span class="svx__cat">
+                <Icon name={s.icon} size={14} />
+                {s.code} · {GROUPS[s.group]}
               </span>
-            </summary>
-            <div class="svx__body">
-              <div class="svx__intro">
-                <span class="icon-badge"><Icon name={s.icon} /></span>
-                <p>{s.summary}</p>
-                <a href={`/services/#${s.id}`} class="link-arrow">Service details <Icon name="arrow" /></a>
-              </div>
-              <ul role="list" class="svx__items">
-                {s.items.map((it) => (
-                  <li>
-                    <Icon name="check" size={18} />
-                    <span>
-                      <strong>{it.title}</strong>
-                      {it.text}
-                    </span>
-                  </li>
+              <span class="svx__status">
+                <span class="svx__led" aria-hidden="true" />
+                {s.status}
+              </span>
+            </div>
+
+            <h3 class="svx__title">{s.short}</h3>
+            <p class="svx__tag">{s.tagline}</p>
+            <p class="svx__sum">{s.summary}</p>
+
+            <div class="svx__block svx__block--deliv">
+              <p class="svx__label">You receive</p>
+              <ul role="list" class="svx__deliv">
+                {s.deliverables.map((d) => (
+                  <li>{d}</li>
                 ))}
               </ul>
             </div>
-          </details>
+
+            <div class="svx__block svx__block--caps">
+              <p class="svx__label">Capabilities</p>
+              <ul role="list" class="svx__caps">
+                {s.items.map((it) => (
+                  <li>{it.title}</li>
+                ))}
+              </ul>
+            </div>
+
+            <div class="svx__actions">
+              <a href={`/services/#${s.id}`} class="btn btn--ghost btn--sm" data-svx-link>
+                <Icon name="doc" /> Service details
+              </a>
+              <a href={`/contact/?inquiry=${s.inquiry}`} class="btn btn--primary btn--sm" data-svx-link>
+                Get a quote <Icon name="arrow" />
+              </a>
+            </div>
+          </article>
         ))
       }
     </div>
+    <div class="svx__dots" data-svx-dots aria-label="Choose a service"></div>
   </div>
 </section>
 
+<script>
+  const root = document.querySelector<HTMLElement>('[data-svx]');
+  if (root) initCoverflow(root);
+
+  function initCoverflow(root: HTMLElement) {
+    const section = root.closest('section')!;
+    const track = root.querySelector<HTMLElement>('[data-svx-track]')!;
+    const cards = Array.from(root.querySelectorAll<HTMLElement>('[data-svx-card]'));
+    const filters = Array.from(section.querySelectorAll<HTMLButtonElement>('[data-svx-filter]'));
+    const prev = section.querySelector<HTMLButtonElement>('[data-svx-prev]')!;
+    const next = section.querySelector<HTMLButtonElement>('[data-svx-next]')!;
+    const cur = section.querySelector<HTMLElement>('[data-svx-cur]')!;
+    const tot = section.querySelector<HTMLElement>('[data-svx-total]')!;
+    const dotsEl = root.querySelector<HTMLElement>('[data-svx-dots]')!;
+    const live = root.querySelector<HTMLElement>('[data-svx-live]')!;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    root.classList.add('is-enhanced');
+
+    let list = cards.slice();
+    let active = Math.min(1, list.length - 1);
+    let drag = 0;
+    let cardW = 0;
+    let narrow = false;
+
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const measure = () => {
+      cardW = cards[0].offsetWidth;
+      narrow = window.innerWidth < 760;
+    };
+
+    const layout = () => {
+      const spacing = cardW * (narrow ? 0.93 : 0.8);
+      cards.forEach((card) => {
+        const j = list.indexOf(card);
+        if (j < 0) {
+          card.style.transform = 'translate3d(0, 40px, -200px) scale(0.82)';
+          card.style.opacity = '0';
+          card.style.zIndex = '0';
+          card.classList.remove('is-active');
+          card.classList.add('is-out');
+          card.setAttribute('aria-hidden', 'true');
+          card.querySelectorAll<HTMLElement>('[data-svx-link]').forEach((a) => (a.tabIndex = -1));
+          return;
+        }
+        const d = j - active - drag;
+        const ad = Math.abs(d);
+        const sign = d < 0 ? -1 : 1;
+        // first neighbour sits one spacing away, further ones tuck in behind it
+        const x = sign * (Math.min(ad, 1) * spacing + Math.max(0, ad - 1) * spacing * 0.62);
+        const rot = Math.max(-1, Math.min(1, d)) * -(narrow ? 8 : 15);
+        const scale = 1 - Math.min(ad, 2.5) * (narrow ? 0.08 : 0.1);
+        const z = -Math.min(ad, 3) * (narrow ? 60 : 140);
+        card.style.transform = `translate3d(${x.toFixed(1)}px,0,${z.toFixed(1)}px) rotateY(${rot.toFixed(2)}deg) scale(${scale.toFixed(4)})`;
+        card.style.opacity = String(Math.max(0, 1 - Math.max(0, ad - 1) * 0.5).toFixed(3));
+        card.style.zIndex = String(100 - Math.round(ad * 10));
+        const on = j === active;
+        card.classList.toggle('is-active', on);
+        card.classList.remove('is-out');
+        card.classList.toggle('is-far', ad > 2.2);
+        card.removeAttribute('aria-hidden');
+        card.querySelectorAll<HTMLElement>('[data-svx-link]').forEach((a) => (a.tabIndex = on ? 0 : -1));
+      });
+    };
+
+    const renderDots = () => {
+      dotsEl.innerHTML = '';
+      list.forEach((card, j) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'svx__dot';
+        b.setAttribute('aria-label', card.getAttribute('aria-label')?.replace(/^\d+ of \d+: /, '') ?? `Service ${j + 1}`);
+        b.addEventListener('click', () => go(j, true));
+        dotsEl.appendChild(b);
+      });
+    };
+
+    const sync = (announce = false) => {
+      layout();
+      cur.textContent = pad(active + 1);
+      tot.textContent = pad(list.length);
+      prev.disabled = active <= 0;
+      next.disabled = active >= list.length - 1;
+      Array.from(dotsEl.children).forEach((d, j) => d.setAttribute('aria-current', String(j === active)));
+      if (announce) {
+        const t = list[active]?.querySelector('.svx__title')?.textContent ?? '';
+        live.textContent = `${pad(active + 1)} of ${pad(list.length)}: ${t}`;
+      }
+    };
+    const go = (n: number, announce = false) => {
+      active = Math.max(0, Math.min(list.length - 1, n));
+      drag = 0;
+      sync(announce);
+    };
+
+    prev.addEventListener('click', () => go(active - 1, true));
+    next.addEventListener('click', () => go(active + 1, true));
+    filters.forEach((btn) =>
+      btn.addEventListener('click', () => {
+        const f = btn.dataset.svxFilter!;
+        filters.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+        list = cards.filter((c) => f === 'all' || c.dataset.group === f);
+        active = list.length >= 3 ? 1 : 0;
+        renderDots();
+        go(active, true);
+      }),
+    );
+
+    // click a neighbour to bring it to the centre (its links stay inert until then)
+    cards.forEach((card) =>
+      card.addEventListener('click', (e) => {
+        const j = list.indexOf(card);
+        if (j < 0 || moved) {
+          e.preventDefault();
+          return;
+        }
+        if (j !== active) {
+          e.preventDefault();
+          go(j, true);
+        }
+      }),
+    );
+
+    root.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        go(active + 1, true);
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        go(active - 1, true);
+      }
+    });
+
+    // drag / swipe — cards follow the pointer, then settle on the nearest one
+    let startX = 0;
+    let startY = 0;
+    let dx = 0;
+    let dragging = false;
+    let moved = false;
+    let lastX = 0;
+    let lastT = 0;
+    let vel = 0;
+    let rafId = 0;
+    track.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      dragging = true;
+      moved = false;
+      startX = lastX = e.clientX;
+      startY = e.clientY;
+      lastT = e.timeStamp;
+      dx = 0;
+      vel = 0;
+    });
+    track.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      dx = e.clientX - startX;
+      if (!moved) {
+        if (Math.abs(e.clientY - startY) > Math.abs(dx) && Math.abs(e.clientY - startY) > 8) {
+          dragging = false; // vertical scroll wins
+          return;
+        }
+        if (Math.abs(dx) < 6) return;
+        moved = true;
+        track.setPointerCapture(e.pointerId);
+        root.classList.add('is-dragging');
+      }
+      const dt = Math.max(1, e.timeStamp - lastT);
+      vel = (e.clientX - lastX) / dt;
+      lastX = e.clientX;
+      lastT = e.timeStamp;
+      const spacing = cardW * (narrow ? 0.93 : 0.8);
+      let frac = -dx / spacing;
+      // rubber-band at the ends
+      const lo = -active;
+      const hi = list.length - 1 - active;
+      if (frac < lo) frac = lo + (frac - lo) * 0.3;
+      if (frac > hi) frac = hi + (frac - hi) * 0.3;
+      drag = frac;
+      cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(layout);
+    });
+    const end = () => {
+      if (!dragging) return;
+      dragging = false;
+      root.classList.remove('is-dragging');
+      if (!moved) return;
+      const fling = Math.abs(vel) > 0.45 ? (vel < 0 ? 0.5 : -0.5) : 0;
+      const target = Math.round(active + drag + fling);
+      go(target, true);
+      // swallow the click that follows a drag
+      setTimeout(() => (moved = false), 0);
+    };
+    track.addEventListener('pointerup', end);
+    track.addEventListener('pointercancel', end);
+    track.addEventListener('lostpointercapture', end);
+
+    // re-measure on resize (no transitions while the viewport changes)
+    let rt = 0;
+    window.addEventListener(
+      'resize',
+      () => {
+        root.classList.add('is-dragging');
+        clearTimeout(rt);
+        rt = window.setTimeout(() => {
+          measure();
+          layout();
+          root.classList.remove('is-dragging');
+        }, 120);
+      },
+      { passive: true },
+    );
+
+    measure();
+    renderDots();
+    // first frame without transitions, then deal the cards in from the centre when visible
+    root.classList.add('is-dragging');
+    sync();
+    if (!reduce && 'IntersectionObserver' in window) {
+      root.classList.add('is-stacked');
+      const io = new IntersectionObserver(
+        ([e]) => {
+          if (!e.isIntersecting) return;
+          io.disconnect();
+          root.classList.remove('is-dragging');
+          requestAnimationFrame(() => root.classList.remove('is-stacked'));
+        },
+        { threshold: 0.25 },
+      );
+      io.observe(root);
+    } else requestAnimationFrame(() => root.classList.remove('is-dragging'));
+  }
+</script>
+
 <style>
   .svx {
-    background: var(--ink-900);
+    background:
+      radial-gradient(60% 50% at 50% 70%, rgba(232, 182, 62, 0.07), transparent 70%),
+      var(--ink-900);
+    overflow-x: clip;
   }
-  .svx__list {
-    border-top: 1px solid var(--line-2);
-  }
-  .svx__row {
-    border-bottom: 1px solid var(--line-2);
-    transition: background-color 0.4s;
-  }
-  .svx__row[open] {
-    background: linear-gradient(90deg, rgba(232, 182, 62, 0.06), transparent 70%);
-  }
-  .svx__sum {
-    display: grid;
-    grid-template-columns: 3rem 1fr auto auto;
+
+  /* ---------- toolbar ---------- */
+  .svx__bar {
+    display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 1rem;
-    padding: clamp(1.3rem, 1rem + 1vw, 2rem) 0.5rem;
-    cursor: pointer;
-    list-style: none;
+    justify-content: space-between;
+    gap: 1rem 1.5rem;
+    margin-bottom: clamp(1.75rem, 1rem + 2vw, 3rem);
   }
-  .svx__sum::-webkit-details-marker {
+  .svx__filters {
+    display: flex;
+    gap: 4px;
+    padding: 5px;
+    border-radius: 999px;
+    border: 1px solid var(--line-2);
+    background: rgba(255, 255, 255, 0.03);
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .svx__filters::-webkit-scrollbar {
     display: none;
   }
-  .svx__no {
+  .svx__filter {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex: none;
+    padding: 0.6rem 1rem;
+    border-radius: 999px;
+    font-size: 0.88rem;
+    font-weight: 560;
+    color: var(--fg-dim);
+    transition:
+      color 0.3s,
+      background-color 0.3s;
+  }
+  .svx__filter:hover {
+    color: var(--fg);
+    background: rgba(255, 255, 255, 0.04);
+  }
+  .svx__filter[aria-pressed='true'] {
+    color: var(--accent-ink);
+    background: var(--gold-grad);
+    box-shadow: 0 8px 24px -10px rgba(232, 182, 62, 0.6);
+  }
+  .svx__filter-n {
+    display: grid;
+    place-items: center;
+    min-width: 1.35rem;
+    height: 1.35rem;
+    padding: 0 0.3rem;
+    border-radius: 999px;
+    font-size: 0.66rem;
+    background: rgba(255, 255, 255, 0.07);
+  }
+  .svx__filter[aria-pressed='true'] .svx__filter-n {
+    background: rgba(26, 19, 5, 0.14);
+  }
+  .svx__nav {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+  .svx__pos {
+    display: flex;
+    gap: 0.35rem;
+    margin-right: 0.5rem;
     font-size: var(--fs-xs);
-    color: var(--gold-400);
+    color: var(--fg-mute);
+  }
+  .svx__pos b {
+    color: var(--gold-300);
+    font-weight: 500;
+  }
+  .svx__arrow {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    border: 1px solid var(--line-2);
+    color: var(--fg);
+    transition:
+      border-color 0.3s,
+      background-color 0.3s,
+      color 0.3s,
+      opacity 0.3s,
+      transform 0.3s var(--ease-out);
+  }
+  .svx__arrow:hover:not(:disabled) {
+    border-color: var(--gold-400);
+    background: var(--gold-400);
+    color: var(--accent-ink);
+  }
+  .svx__arrow:active:not(:disabled) {
+    transform: scale(0.94);
+  }
+  .svx__arrow:disabled {
+    opacity: 0.3;
+    cursor: default;
+  }
+  .svx__arrow :global(svg) {
+    width: 18px;
+    height: 18px;
+  }
+
+  /* ---------- stage ---------- */
+  .svx__stage {
+    position: relative;
+    outline: none;
+  }
+  .svx__track {
+    /* no-JS fallback: a swipeable row */
+    display: flex;
+    gap: 1rem;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    padding: 0.5rem var(--gutter) 1.5rem;
+  }
+  .svx__stage.is-enhanced .svx__track {
+    display: grid;
+    justify-content: center;
+    overflow: visible;
+    padding: 1.5rem 0 2rem;
+    perspective: 1800px;
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+    cursor: grab;
+  }
+  .svx__stage.is-dragging .svx__track {
+    cursor: grabbing;
+  }
+
+  .svx__card {
+    --pad: clamp(1.35rem, 1rem + 1vw, 2rem);
+    position: relative;
+    flex: none;
+    width: min(86vw, 440px);
+    scroll-snap-align: center;
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+    padding: var(--pad);
+    border-radius: 26px;
+    border: 1px solid var(--line-2);
+    background:
+      radial-gradient(120% 60% at 100% 0%, rgba(232, 182, 62, 0.06), transparent 60%),
+      linear-gradient(180deg, #17171b, #101013);
+    color: var(--fg-dim);
+    isolation: isolate;
+  }
+  @media (min-width: 760px) {
+    .svx__card {
+      width: clamp(380px, 34vw, 460px);
+    }
+  }
+  .is-enhanced .svx__card {
+    grid-area: 1 / 1;
+    transform-origin: 50% 50%;
+    backface-visibility: hidden;
+    will-change: transform, opacity;
+    transition:
+      transform 0.85s cubic-bezier(0.2, 0.85, 0.2, 1),
+      opacity 0.6s var(--ease-out),
+      border-color 0.5s;
+  }
+  .is-enhanced.is-dragging .svx__card {
+    transition: none;
+  }
+  /* entrance: cards start stacked in the centre and deal outwards */
+  .is-enhanced.is-stacked .svx__card {
+    transform: translate3d(0, 60px, -260px) scale(0.86) !important;
+    opacity: 0 !important;
+  }
+  .is-enhanced .svx__card:not(.is-active) {
+    cursor: pointer;
+  }
+  .is-enhanced .svx__card.is-out {
+    visibility: hidden;
+    pointer-events: none;
+    transition:
+      transform 0.5s var(--ease-out),
+      opacity 0.35s,
+      visibility 0s 0.5s;
+  }
+  .is-enhanced .svx__card.is-far {
+    pointer-events: none;
+  }
+  /* dim neighbours with an overlay (opacity-only = compositor-friendly) */
+  .is-enhanced .svx__card::after {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    z-index: 5;
+    border-radius: inherit;
+    background: linear-gradient(180deg, rgba(11, 11, 13, 0.35), rgba(11, 11, 13, 0.6));
+    opacity: 1;
+    pointer-events: none;
+    transition: opacity 0.6s var(--ease-out);
+  }
+  .is-enhanced .svx__card.is-active::after {
+    opacity: 0;
+  }
+  .svx__card.is-active {
+    border-color: rgba(232, 182, 62, 0.55);
+  }
+  .svx__glow {
+    position: absolute;
+    inset: -1px;
+    z-index: -1;
+    border-radius: inherit;
+    box-shadow:
+      0 0 0 1px rgba(232, 182, 62, 0.35),
+      0 0 0 6px rgba(232, 182, 62, 0.07),
+      0 40px 90px -30px rgba(232, 182, 62, 0.4),
+      0 30px 60px -30px rgba(0, 0, 0, 0.9);
+    opacity: 0;
+    transition: opacity 0.6s var(--ease-out);
+  }
+  .is-active .svx__glow {
+    opacity: 1;
+  }
+  .svx__card::before {
+    /* hairline that sweeps across the top edge of the focused card */
+    content: '';
+    position: absolute;
+    left: 12%;
+    right: 12%;
+    top: -1px;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--gold-200), transparent);
+    opacity: 0;
+    transform: scaleX(0.2);
+    transition:
+      opacity 0.6s,
+      transform 0.9s var(--ease-out);
+  }
+  .svx__card.is-active::before {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+  .svx__ghost {
+    position: absolute;
+    right: 1.1rem;
+    bottom: 4.6rem;
+    z-index: -1;
+    font-family: var(--font-display);
+    font-stretch: 125%;
+    font-weight: 800;
+    font-size: 7.5rem;
+    line-height: 0.8;
+    letter-spacing: -0.05em;
+    color: transparent;
+    -webkit-text-stroke: 1px rgba(232, 182, 62, 0.1);
+    pointer-events: none;
+  }
+
+  .svx__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 0.4rem;
+  }
+  .svx__cat,
+  .svx__status {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.4rem 0.75rem;
+    border-radius: 999px;
+    font-family: var(--font-mono);
+    font-size: 0.64rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .svx__cat {
+    color: var(--gold-300);
+    border: 1px solid rgba(232, 182, 62, 0.35);
+    background: rgba(232, 182, 62, 0.08);
+  }
+  .svx__status {
+    color: #c9e7c9;
+    border: 1px solid rgba(110, 200, 130, 0.28);
+    background: rgba(110, 200, 130, 0.07);
+  }
+  .svx__led {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #6ee08a;
+    box-shadow: 0 0 8px #6ee08a;
+  }
+  .is-active .svx__led {
+    animation: svxLed 2.2s ease-in-out infinite;
+  }
+  @keyframes svxLed {
+    50% {
+      opacity: 0.35;
+    }
   }
   .svx__title {
     font-family: var(--font-display);
     font-stretch: 112%;
-    font-weight: 600;
-    font-size: clamp(1.2rem, 0.9rem + 1.5vw, 2.2rem);
+    font-weight: 640;
+    font-size: clamp(1.45rem, 1.2rem + 0.9vw, 1.95rem);
+    line-height: 1.08;
     letter-spacing: -0.025em;
-    line-height: 1.1;
-    transition:
-      color 0.3s,
-      transform 0.5s var(--ease-out);
+    color: var(--fg);
+    text-wrap: balance;
   }
-  .svx__sum:hover .svx__title {
-    color: var(--gold-300);
-    transform: translateX(6px);
-  }
-  .svx__code {
-    font-size: var(--fs-micro);
-    color: var(--fg-mute);
-    padding: 0.3rem 0.55rem;
-    border: 1px solid var(--line);
-    border-radius: 6px;
-  }
-  @media (max-width: 640px) {
-    .svx__code {
-      display: none;
-    }
-    .svx__sum {
-      grid-template-columns: 2.2rem 1fr auto;
-    }
-  }
-  .svx__toggle {
-    display: grid;
-    place-items: center;
-    width: 42px;
-    height: 42px;
-    border-radius: 50%;
-    border: 1px solid var(--line-2);
-    transition:
-      transform 0.5s var(--ease-out),
-      background-color 0.3s,
-      border-color 0.3s;
-  }
-  .svx__row[open] .svx__toggle {
-    transform: rotate(45deg);
-    background: var(--gold-400);
-    border-color: var(--gold-400);
-    color: var(--ink-900);
-  }
-  .svx__body {
-    display: grid;
-    gap: 2rem;
-    padding: 0 0.5rem 2.25rem 3.5rem;
-  }
-  @media (max-width: 640px) {
-    .svx__body {
-      padding-left: 0.5rem;
-    }
-  }
-  @media (min-width: 960px) {
-    .svx__body {
-      grid-template-columns: 0.9fr 1.1fr;
-      gap: 4rem;
-    }
-  }
-  .svx__row[open] .svx__body {
-    animation: svxIn 0.7s var(--ease-out);
-  }
-  @keyframes svxIn {
-    from {
-      opacity: 0;
-      transform: translateY(-8px);
-    }
-  }
-  .svx__intro {
-    display: grid;
-    gap: 1.1rem;
-    justify-items: start;
-    color: var(--fg-dim);
-    font-size: 1.05rem;
-  }
-  .svx__items {
-    display: grid;
-    gap: 1rem;
-  }
-  .svx__items li {
-    display: flex;
-    gap: 0.85rem;
-    padding: 1rem 1.1rem;
-    border-radius: var(--radius);
-    border: 1px solid var(--line);
-    background: var(--surface);
-    font-size: 0.95rem;
-    color: var(--fg-dim);
-  }
-  .svx__items li :global(svg) {
-    flex: none;
-    margin-top: 3px;
+  .svx__tag {
+    margin-top: -0.35rem;
+    font-weight: 600;
+    font-size: 1rem;
     color: var(--gold-400);
   }
-  .svx__items strong {
-    display: block;
-    color: var(--fg);
+  .svx__sum {
+    font-size: 0.95rem;
+    line-height: 1.6;
+  }
+  .svx__block {
+    display: grid;
+    gap: 0.55rem;
+    padding-top: 0.95rem;
+    border-top: 1px solid var(--line);
+  }
+  .svx__block--deliv {
+    margin-top: auto;
+  }
+  .svx__label {
+    font-family: var(--font-mono);
+    font-size: 0.64rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--fg-mute);
+  }
+  .svx__deliv {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem 1.1rem;
     font-weight: 600;
-    margin-bottom: 0.15rem;
+    font-size: 0.96rem;
+    color: var(--fg);
+  }
+  .svx__deliv li {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .svx__deliv li::before {
+    content: '';
+    flex: none;
+    width: 6px;
+    height: 6px;
+    border-radius: 1px;
+    background: var(--gold-400);
+    box-shadow: 0 0 8px rgba(232, 182, 62, 0.6);
+    transform: rotate(45deg);
+  }
+  .svx__caps {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+  .svx__caps li {
+    padding: 0.38rem 0.7rem;
+    border-radius: 999px;
+    border: 1px solid var(--line-2);
+    background: rgba(255, 255, 255, 0.025);
+    font-size: 0.78rem;
+    line-height: 1.25;
+    color: #d8d3c8;
+  }
+  .svx__actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.6rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--line);
+  }
+  .svx__actions :global(.btn) {
+    width: 100%;
+    min-height: 46px;
+    padding-inline: 0.75rem;
+  }
+
+  /* ---------- dots ---------- */
+  .svx__dots {
+    display: none;
+    justify-content: center;
+    gap: 0.4rem;
+  }
+  .is-enhanced .svx__dots {
+    display: flex;
+  }
+  .svx__dots :global(.svx__dot) {
+    width: 28px;
+    height: 28px;
+    display: grid;
+    place-items: center;
+  }
+  .svx__dots :global(.svx__dot)::before {
+    content: '';
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    background: var(--line-2);
+    transition:
+      width 0.5s var(--ease-out),
+      background-color 0.4s;
+  }
+  .svx__dots :global(.svx__dot[aria-current='true'])::before {
+    width: 26px;
+    background: var(--gold-400);
+  }
+
+  @media (max-width: 759px) {
+    .svx__bar {
+      flex-direction: column;
+      align-items: stretch;
+    }
+    .svx__filters {
+      margin-inline: calc(var(--gutter) * -1);
+      border-radius: 0;
+      border-inline: 0;
+      padding-inline: var(--gutter);
+    }
+    .svx__filters {
+      gap: 2px;
+    }
+    .svx__filter {
+      padding: 0.6rem 0.8rem;
+      font-size: 0.84rem;
+    }
+    .svx__filter :global(svg),
+    .svx__filter-n {
+      display: none;
+    }
+    .svx__nav {
+      justify-content: space-between;
+    }
+    .svx__pos {
+      margin-right: auto;
+    }
+    .svx__ghost {
+      font-size: 5.5rem;
+    }
+    .svx__actions :global(.btn) {
+      font-size: 0.82rem;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .is-enhanced .svx__card,
+    .is-enhanced .svx__card::after,
+    .svx__glow {
+      transition-duration: 0.01s;
+    }
   }
 </style>
