@@ -1,12 +1,15 @@
 ---
 /**
- * "Who we are" — statement + an instrument-panel bento. The lead card is a
- * sign-off chain (each stage passes in sequence, then the board is stamped),
- * and every stat carries its own micro-visual: experience ticks, a 6-layer
- * stack that separates, a 72 h thermal curve and an NDA seal ring.
+ * "Who we are" — statement + a single dark "sign-off console" sitting on the paper
+ * section like a piece of bench equipment. Left: the three-stage sign-off chain.
+ * Right: four recessed display modules, each with a glowing gold readout and its
+ * own instrument: an experience scale, the real 6-layer board exploding, a 72 h
+ * thermal trace and an NDA dial whose needle sweeps to full.
  */
+import { Image } from 'astro:assets';
 import Icon from '../Icon.astro';
 import { STATS } from '../../data/company';
+import board from '../../assets/images/work/stm32-board-cutout.png';
 
 const STAGES = [
   { k: 'Theory', t: 'Theoretical calculation', d: 'Ratings, margins & thermal maths', icon: 'target' },
@@ -20,14 +23,32 @@ const burn = stat(72);
 const nda = stat(100);
 
 // 72 h thermal profile: fast rise, then a flat, stable plateau with tiny ripple
-const curve = (() => {
-  const pts: string[] = [];
-  for (let x = 0; x <= 200; x += 4) {
-    const y = 58 - 40 * (1 - Math.exp(-x / 26)) + (x > 70 ? Math.sin(x / 5) * 0.8 : 0);
-    pts.push(`${x} ${y.toFixed(1)}`);
-  }
-  return 'M' + pts.join(' L');
-})();
+const CW = 300;
+const CH = 90;
+const temp = (x: number) => 76 - 50 * (1 - Math.exp(-x / 38)) + (x > 110 ? Math.sin(x / 7) * 1.1 : 0);
+const pts: string[] = [];
+for (let x = 0; x <= CW; x += 4) pts.push(`${x} ${temp(x).toFixed(1)}`);
+const line = 'M' + pts.join(' L');
+const area = `${line} L${CW} ${CH} L0 ${CH} Z`;
+const endTop = ((temp(CW) / CH) * 100).toFixed(1);
+
+// NDA dial: 240° sweep, centre (60,56), r 44
+const cx = 60;
+const cy = 56;
+const pt = (deg: number, r: number) => {
+  const a = (deg * Math.PI) / 180;
+  return [cx + r * Math.cos(a), cy + r * Math.sin(a)].map((n) => n.toFixed(2));
+};
+const [sx, sy] = pt(150, 44);
+const [ex, ey] = pt(390, 44);
+const arc = `M${sx} ${sy} A44 44 0 1 1 ${ex} ${ey}`;
+const ticks = Array.from({ length: 21 }, (_, k) => {
+  const deg = 150 + k * 12;
+  const major = k % 5 === 0;
+  const [x1, y1] = pt(deg, major ? 33 : 35.5);
+  const [x2, y2] = pt(deg, 39);
+  return { x1, y1, x2, y2, major };
+});
 ---
 
 <section class="intro theme-paper section" aria-labelledby="intro-title">
@@ -42,94 +63,136 @@ const curve = (() => {
       real-world industrial challenges through <em class="accent">dependable hardware design</em> and <em class="accent">precision electronics repair.</em>
     </p>
 
-    <div class="bento">
-      <!-- Lead: sign-off chain -->
-      <article class="chain" data-reveal>
-        <div class="chain__head">
-          <p class="chain__eyebrow">Three-stage proven engineering</p>
-          <span class="chain__rev">Sign-off gate</span>
-        </div>
-        <ol role="list" class="chain__list">
-          {
-            STAGES.map((s, i) => (
-              <li class="chain__step" style={`--i:${i}`}>
-                <span class="chain__node">
-                  <Icon name={s.icon} size={20} />
-                </span>
-                <div class="chain__body">
-                  <p class="chain__k">
-                    Stage {String(i + 1).padStart(2, '0')} · {s.k}
-                  </p>
-                  <p class="chain__t">{s.t}</p>
-                  <p class="chain__d">{s.d}</p>
+    <div class="console" data-reveal data-spotlight>
+      <i class="screw screw--tl" aria-hidden="true"></i>
+      <i class="screw screw--tr" aria-hidden="true"></i>
+      <i class="screw screw--bl" aria-hidden="true"></i>
+      <i class="screw screw--br" aria-hidden="true"></i>
+
+      <div class="console__bar" aria-hidden="true">
+        <span class="console__id"><b>TEKFOUND</b> · Engineering sign-off console</span>
+        <span class="console__leds">
+          <span class="led" style="--i:0">PWR</span>
+          <span class="led" style="--i:1">TEST</span>
+          <span class="led led--ok" style="--i:2">PASS</span>
+        </span>
+      </div>
+
+      <div class="console__body">
+        <!-- Sign-off chain -->
+        <article class="chain" data-reveal style="--d:120">
+          <p class="mod__k"><span>Three-stage proven engineering</span><span>Gate</span></p>
+          <ol role="list" class="chain__list">
+            {
+              STAGES.map((s, i) => (
+                <li class="chain__step" style={`--i:${i}`}>
+                  <span class="chain__node">
+                    <Icon name={s.icon} size={20} />
+                  </span>
+                  <div>
+                    <p class="chain__k">
+                      Stage {String(i + 1).padStart(2, '0')} · {s.k}
+                    </p>
+                    <p class="chain__t">{s.t}</p>
+                    <p class="chain__d">{s.d}</p>
+                  </div>
+                  <span class="chain__pass">
+                    <Icon name="check" size={14} /> Pass
+                  </span>
+                </li>
+              ))
+            }
+          </ol>
+          <div class="chain__sign">
+            <span class="chain__stamp" aria-hidden="true">
+              Signed
+              <b>off</b>
+            </span>
+            <p>Hardware is signed off only when it passes all three — not when it simply looks right in CAD.</p>
+          </div>
+        </article>
+
+        <div class="mods">
+          <!-- 12+ years -->
+          <article class="mod mod--years" data-reveal style="--d:200">
+            <p class="mod__k"><span>Experience</span><span>yrs</span></p>
+            <p class="mod__num"><span data-odometer={`${years.value}${years.suffix}`}>{`${years.value}${years.suffix}`}</span></p>
+            <div class="scale" aria-hidden="true">
+              <div class="scale__ticks">
+                {Array.from({ length: 13 }, (_, i) => <i class:list={{ major: i % 4 === 0 }} style={`--i:${i};left:${((i / 12) * 100).toFixed(3)}%`} />)}
+              </div>
+              <div class="scale__run">
+                <span class="scale__fill" />
+                <span class="scale__marker" />
+              </div>
+              <div class="scale__nums">
+                <span>0</span><span>4</span><span>8</span><span>12+</span>
+              </div>
+            </div>
+            <p class="mod__label">{years.label}</p>
+          </article>
+
+          <!-- 6 layers -->
+          <article class="mod mod--layers" data-reveal style="--d:280">
+            <p class="mod__k"><span>Stack-up</span><span>layers</span></p>
+            <div class="mod__split">
+              <p class="mod__num"><span data-odometer={`${layers.value}${layers.suffix}`}>{`${layers.value}${layers.suffix}`}</span></p>
+              <div class="mini" aria-hidden="true">
+                <div class="mini__rig">
+                  {Array.from({ length: 5 }, (_, i) => <i class="mini__layer" style={`--i:${i}`} />)}
+                  <Image src={board} alt="" widths={[160, 320]} sizes="160px" class="mini__board" style="--i:5" loading="lazy" />
                 </div>
-                <span class="chain__pass">
-                  <Icon name="check" size={14} /> Pass
-                </span>
-              </li>
-            ))
-          }
-        </ol>
-        <div class="chain__sign">
-          <span class="chain__stamp" aria-hidden="true">
-            Signed
-            <b>off</b>
-          </span>
-          <p>Hardware is signed off only when it passes all three — not when it simply looks right in CAD.</p>
-        </div>
-      </article>
+              </div>
+            </div>
+            <p class="mod__label">{layers.label}</p>
+          </article>
 
-      <!-- 12+ years -->
-      <article class="stat" data-reveal style="--d:80">
-        <div class="stat__head"><span>EXP</span><span>yrs</span></div>
-        <p class="stat__num"><span data-odometer={`${years.value}${years.suffix}`}>{`${years.value}${years.suffix}`}</span></p>
-        <div class="stat__viz viz-ticks" aria-hidden="true">
-          {Array.from({ length: 13 }, (_, i) => <i style={`--i:${i}`} />)}
-        </div>
-        <p class="stat__label">{years.label}</p>
-      </article>
+          <!-- 72h burn-in -->
+          <article class="mod mod--burn" data-reveal style="--d:360">
+            <p class="mod__k"><span>Burn-in</span><span>hours</span></p>
+            <p class="mod__num"><span data-odometer={`${burn.value}${burn.suffix}`}>{`${burn.value}${burn.suffix}`}</span></p>
+            <div class="trace" aria-hidden="true">
+              <div class="trace__plot">
+                <svg viewBox={`0 0 ${CW} ${CH}`} preserveAspectRatio="none">
+                  <defs>
+                    <linearGradient id="burn-area" x1="0" x2="0" y1="0" y2="1">
+                      <stop offset="0" stop-color="#E8B63E" stop-opacity="0.32" />
+                      <stop offset="1" stop-color="#E8B63E" stop-opacity="0" />
+                    </linearGradient>
+                  </defs>
+                  <path d={area} fill="url(#burn-area)" class="trace__area" />
+                  <path d={line} class="trace__line" />
+                </svg>
+                <span class="trace__dot" style={`top:${endTop}%`} />
+              </div>
+              <span class="trace__axis"><span>0h</span><span>24h</span><span>48h</span><span>72h</span></span>
+            </div>
+            <p class="mod__label">{burn.label}</p>
+          </article>
 
-      <!-- 6 layers -->
-      <article class="stat" data-reveal style="--d:160">
-        <div class="stat__head"><span>STACK-UP</span><span>layers</span></div>
-        <div class="stat__row">
-          <p class="stat__num"><span data-odometer={`${layers.value}${layers.suffix}`}>{`${layers.value}${layers.suffix}`}</span></p>
-          <div class="viz-stack" aria-hidden="true">
-            {Array.from({ length: 6 }, (_, i) => <i style={`--i:${i}`} />)}
-          </div>
+          <!-- 100% NDA -->
+          <article class="mod mod--nda" data-reveal style="--d:440">
+            <p class="mod__k"><span>Confidential</span><span>NDA</span></p>
+            <p class="mod__num"><span data-odometer={`${nda.value}${nda.suffix}`}>{`${nda.value}${nda.suffix}`}</span></p>
+            <div class="seal">
+              <div class="dial" aria-hidden="true">
+                <svg viewBox="0 0 120 84">
+                  <path d={arc} class="dial__track" />
+                  <path d={arc} class="dial__fill" pathLength="100" />
+                  {ticks.map((t) => <line x1={t.x1} y1={t.y1} x2={t.x2} y2={t.y2} class:list={['dial__tick', { major: t.major }]} />)}
+                  <g class="dial__needle">
+                    <line x1={cx} y1={cy} x2={cx} y2={cy - 30} />
+                    <circle cx={cx} cy={cy} r="4.5" />
+                  </g>
+                </svg>
+                <span class="dial__icon"><Icon name="shield" size={14} /></span>
+              </div>
+              <p class="seal__txt">NDA on request<br />Authorised engineers only</p>
+            </div>
+            <p class="mod__label">{nda.label}</p>
+          </article>
         </div>
-        <p class="stat__label">{layers.label}</p>
-      </article>
-
-      <!-- 72h burn-in -->
-      <article class="stat" data-reveal style="--d:240">
-        <div class="stat__head"><span>BURN-IN</span><span>hours</span></div>
-        <p class="stat__num"><span data-odometer={`${burn.value}${burn.suffix}`}>{`${burn.value}${burn.suffix}`}</span></p>
-        <div class="stat__viz viz-curve" aria-hidden="true">
-          <svg viewBox="0 0 200 64" preserveAspectRatio="none">
-            <path d={curve} />
-          </svg>
-          <span class="viz-curve__axis"><span>0h</span><span>24h</span><span>48h</span><span>72h</span></span>
-        </div>
-        <p class="stat__label">{burn.label}</p>
-      </article>
-
-      <!-- 100% NDA -->
-      <article class="stat" data-reveal style="--d:320">
-        <div class="stat__head"><span>CONFIDENTIAL</span><span>NDA</span></div>
-        <p class="stat__num"><span data-odometer={`${nda.value}${nda.suffix}`}>{`${nda.value}${nda.suffix}`}</span></p>
-        <div class="stat__seal">
-          <div class="viz-ring" aria-hidden="true">
-            <svg viewBox="0 0 48 48">
-              <circle cx="24" cy="24" r="20" class="track" />
-              <circle cx="24" cy="24" r="20" class="fill" pathLength="100" />
-            </svg>
-            <Icon name="shield" size={16} />
-          </div>
-          <span>Files handled by authorised engineers only</span>
-        </div>
-        <p class="stat__label">{nda.label}</p>
-      </article>
+      </div>
     </div>
   </div>
 </section>
@@ -156,90 +219,177 @@ const curve = (() => {
     font-size: 1.1em;
   }
 
-  .bento {
-    display: grid;
-    gap: 1rem;
+  /* ================= console shell ================= */
+  .console {
+    --fg: #efece6;
+    --fg-dim: #aaa498;
+    --fg-mute: #7d786f;
+    --line: rgba(255, 255, 255, 0.08);
+    --gold-glow: drop-shadow(0 0 14px rgba(232, 182, 62, 0.45));
+    position: relative;
     margin-top: clamp(3.5rem, 2rem + 5vw, 6.5rem);
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 0 clamp(0.75rem, 0.4rem + 1.2vw, 1.5rem) clamp(0.75rem, 0.4rem + 1.2vw, 1.5rem);
+    border-radius: 30px;
+    color: var(--fg);
+    background:
+      radial-gradient(80% 60% at 18% 0%, rgba(232, 182, 62, 0.12), transparent 60%),
+      radial-gradient(60% 50% at 100% 100%, rgba(232, 182, 62, 0.06), transparent 60%),
+      linear-gradient(180deg, #151518, #0a0a0c 55%);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.09),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.05),
+      0 2px 0 rgba(0, 0, 0, 0.35),
+      0 50px 90px -40px rgba(30, 22, 6, 0.65),
+      0 24px 40px -30px rgba(0, 0, 0, 0.5);
   }
-  @media (min-width: 960px) {
-    .bento {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+  /* spotlight from global [data-spotlight] — keep it subtle and above the bg */
+  .console::after {
+    z-index: 0 !important;
+  }
+  .console > * {
+    position: relative;
+    z-index: 1;
+  }
+  .screw {
+    position: absolute !important;
+    z-index: 2;
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #5a5650, #1d1c1a 70%);
+    box-shadow:
+      inset 0 0 0 1px rgba(0, 0, 0, 0.6),
+      0 1px 0 rgba(255, 255, 255, 0.08);
+  }
+  .screw::after {
+    content: '';
+    position: absolute;
+    left: 2px;
+    right: 2px;
+    top: 50%;
+    height: 1.5px;
+    margin-top: -0.75px;
+    background: #0b0b0c;
+    transform: rotate(var(--r, 35deg));
+  }
+  .screw--tl {
+    top: 16px;
+    left: 16px;
+  }
+  .screw--tr {
+    top: 16px;
+    right: 16px;
+    --r: -20deg;
+  }
+  .screw--bl {
+    bottom: 12px;
+    left: 12px;
+    --r: 70deg;
+  }
+  .screw--br {
+    bottom: 12px;
+    right: 12px;
+    --r: 10deg;
+  }
+
+  .console__bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    min-height: 54px;
+    padding: 0 1.75rem;
+    border-bottom: 1px solid var(--line);
+    font-family: var(--font-mono);
+    font-size: 0.64rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--fg-mute);
+  }
+  .console__id b {
+    color: var(--gold-400);
+    font-weight: 600;
+  }
+  .console__leds {
+    display: flex;
+    gap: 1.1rem;
+  }
+  .led {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+  }
+  .led::before {
+    content: '';
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #2a2925;
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.5);
+    transition:
+      background-color 0.3s,
+      box-shadow 0.4s;
+    transition-delay: calc(400ms + var(--i) * 350ms);
+  }
+  .console:global(.is-in) .led::before {
+    background: var(--gold-300);
+    box-shadow: 0 0 10px var(--gold-400);
+  }
+  .console:global(.is-in) .led--ok::before {
+    background: #7be495;
+    box-shadow: 0 0 10px #59d27a;
+    animation: ledBlink 2.6s ease-in-out 2.4s infinite;
+  }
+  @keyframes ledBlink {
+    50% {
+      opacity: 0.35;
     }
   }
 
-  /* ---------- lead: sign-off chain ---------- */
-  .chain {
-    --fg: #efece6;
-    --fg-dim: #b2aca1;
-    --line: rgba(255, 255, 255, 0.1);
-    grid-column: 1 / -1;
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    gap: 1.5rem;
-    padding: clamp(1.4rem, 1rem + 1.4vw, 2.25rem);
-    border-radius: var(--radius-lg);
-    color: var(--fg);
-    background:
-      radial-gradient(70% 60% at 100% 0%, rgba(232, 182, 62, 0.14), transparent 60%),
-      linear-gradient(180deg, #121215, #0b0b0d);
-    overflow: hidden;
-    isolation: isolate;
+  .console__body {
+    display: grid;
+    gap: clamp(0.75rem, 0.5rem + 0.6vw, 1rem);
+    padding-top: clamp(0.75rem, 0.5rem + 0.6vw, 1rem);
   }
-  .chain::before {
-    /* faint PCB grid */
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    background-image:
-      linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
-    background-size: 28px 28px;
-    mask-image: linear-gradient(180deg, #000, transparent 85%);
-  }
-  @media (min-width: 960px) {
-    .chain {
-      grid-column: span 2;
-      grid-row: span 2;
+  @media (min-width: 1024px) {
+    .console__body {
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.25fr);
     }
   }
-  .chain__head {
+
+  /* shared module label row */
+  .mod__k {
     display: flex;
     justify-content: space-between;
-    align-items: center;
     gap: 1rem;
-  }
-  .chain__eyebrow,
-  .chain__rev {
     font-family: var(--font-mono);
-    font-size: var(--fs-xs);
-    letter-spacing: 0.08em;
+    font-size: 0.62rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--fg-mute);
   }
-  .chain__eyebrow {
+  .mod__k span:first-child {
     color: var(--gold-400);
   }
-  .chain__rev {
-    padding: 0.25rem 0.55rem;
-    border: 1px solid var(--line);
-    border-radius: 6px;
-    font-size: 0.62rem;
-    color: #8f897e;
+
+  /* ================= sign-off chain ================= */
+  .chain {
+    display: flex;
+    flex-direction: column;
+    gap: 1.4rem;
+    padding: clamp(1.1rem, 0.8rem + 1vw, 1.75rem);
   }
   .chain__list {
     position: relative;
     display: grid;
-    gap: 0.6rem;
   }
-  /* connector trace that charges top → bottom */
   .chain__list::before,
   .chain__list::after {
     content: '';
     position: absolute;
     left: 23px;
-    top: 28px;
-    bottom: 28px;
+    top: 34px;
+    bottom: 34px;
     width: 2px;
     border-radius: 2px;
     background: rgba(255, 255, 255, 0.1);
@@ -262,7 +412,7 @@ const curve = (() => {
     grid-template-columns: 48px 1fr auto;
     align-items: center;
     gap: 1rem;
-    padding: 0.85rem 0;
+    padding: 1rem 0;
     border-bottom: 1px solid var(--line);
   }
   .chain__step:last-child {
@@ -296,13 +446,13 @@ const curve = (() => {
     font-size: var(--fs-micro);
     letter-spacing: 0.12em;
     text-transform: uppercase;
-    color: #8f897e;
+    color: var(--fg-mute);
   }
   .chain__t {
     font-family: var(--font-display);
     font-stretch: 110%;
     font-weight: 600;
-    font-size: clamp(1.15rem, 0.95rem + 0.8vw, 1.6rem);
+    font-size: clamp(1.1rem, 0.95rem + 0.65vw, 1.5rem);
     line-height: 1.15;
     letter-spacing: -0.015em;
   }
@@ -339,7 +489,7 @@ const curve = (() => {
     gap: 1.25rem;
     margin-top: auto;
     padding-top: 1.25rem;
-    border-top: 1px dashed rgba(255, 255, 255, 0.16);
+    border-top: 1px dashed rgba(255, 255, 255, 0.14);
   }
   .chain__sign p {
     font-size: var(--fs-sm);
@@ -350,6 +500,7 @@ const curve = (() => {
     flex: none;
     display: grid;
     place-items: center;
+    align-content: center;
     width: 84px;
     height: 84px;
     border-radius: 50%;
@@ -363,7 +514,6 @@ const curve = (() => {
     text-transform: uppercase;
     line-height: 1.1;
     text-align: center;
-    align-content: center;
     opacity: 0;
     transform: rotate(-24deg) scale(1.6);
     transition:
@@ -383,174 +533,272 @@ const curve = (() => {
     transform: rotate(-12deg) scale(1);
   }
 
-  /* ---------- stat cards ---------- */
-  .stat {
+  /* ================= display modules ================= */
+  .mods {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(0.6rem, 0.4rem + 0.5vw, 0.85rem);
+  }
+  .mod {
     position: relative;
     display: flex;
     flex-direction: column;
-    gap: 1rem;
-    min-height: 236px;
-    padding: 1.35rem 1.4rem 1.4rem;
-    border-radius: var(--radius-lg);
-    border: 1px solid var(--line);
-    background: var(--surface-solid);
-    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.8) inset, 0 18px 40px -30px rgba(20, 18, 12, 0.35);
+    gap: 0.85rem;
+    min-height: 250px;
+    padding: 1.15rem 1.2rem 1.2rem;
+    border-radius: 18px;
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    background:
+      repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.012) 0 1px, transparent 1px 3px),
+      radial-gradient(120% 80% at 50% 0%, rgba(232, 182, 62, 0.07), transparent 65%),
+      #070708;
+    box-shadow:
+      inset 0 2px 14px rgba(0, 0, 0, 0.75),
+      inset 0 0 0 1px rgba(0, 0, 0, 0.5),
+      0 1px 0 rgba(255, 255, 255, 0.05);
     overflow: hidden;
+    isolation: isolate;
   }
-  .stat::after {
-    /* gold hairline that charges along the bottom edge */
+  .mod::after {
     content: '';
     position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: 2px;
-    background: var(--gold-grad);
-    transform: scaleX(0);
-    transform-origin: left;
-    transition: transform 1.4s var(--ease-out);
-    transition-delay: calc(var(--d, 0) * 1ms + 400ms);
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    border: 1px solid rgba(232, 182, 62, 0.4);
+    opacity: 0;
+    transition: opacity 0.45s;
+    pointer-events: none;
   }
-  .stat:global(.is-in)::after {
-    transform: scaleX(1);
+  .mod:hover::after {
+    opacity: 1;
   }
-  .stat__head {
-    display: flex;
-    justify-content: space-between;
-    font-family: var(--font-mono);
-    font-size: 0.62rem;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: var(--fg-mute);
-  }
-  .stat__head span:first-child {
-    color: var(--accent);
-  }
-  .stat__row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-  }
-  .stat__num {
+  .mod__num {
     font-family: var(--font-display);
     font-stretch: 120%;
     font-weight: 650;
-    font-size: clamp(2.8rem, 1.9rem + 3vw, 4.6rem);
+    font-size: clamp(2.6rem, 1.6rem + 2.6vw, 4.2rem);
     line-height: 1;
     letter-spacing: -0.04em;
-    color: var(--fg);
+    color: #f6d98a;
+    filter: var(--gold-glow);
   }
-  .stat__label {
+  .mod__label {
     margin-top: auto;
     font-size: var(--fs-sm);
+    line-height: 1.45;
     color: var(--fg-dim);
-    max-width: 26ch;
+    max-width: 28ch;
   }
-  .stat__viz {
-    width: 100%;
-  }
-
-  /* 12 experience ticks */
-  .viz-ticks {
+  .mod__split {
     display: flex;
-    align-items: flex-end;
+    align-items: center;
     justify-content: space-between;
-    height: 30px;
-    padding-bottom: 6px;
-    border-bottom: 1px solid var(--line);
-  }
-  .viz-ticks i {
-    width: 3px;
-    height: 100%;
-    border-radius: 2px;
-    background: rgba(20, 18, 12, 0.1);
-    transform: scaleY(0.3);
-    transform-origin: bottom;
-    transition:
-      transform 0.6s var(--ease-out),
-      background-color 0.4s;
-    transition-delay: calc(500ms + var(--i) * 70ms);
-  }
-  .viz-ticks i:nth-child(4n + 1) {
-    height: 100%;
-  }
-  .viz-ticks i:not(:nth-child(4n + 1)) {
-    height: 55%;
-  }
-  .viz-ticks i:last-child {
-    height: 100%;
-    background: rgba(20, 18, 12, 0.1);
-    box-shadow: 0 0 0 0 rgba(232, 182, 62, 0);
-  }
-  :global(.is-in) > .viz-ticks i:last-child {
-    background: var(--gold-400);
-    box-shadow: 0 0 0 3px rgba(232, 182, 62, 0.25);
-  }
-  :global(.is-in) > .viz-ticks i {
-    transform: scaleY(1);
-    background: var(--gold-500);
+    gap: 0.75rem;
   }
 
-  /* 6-layer stack that separates */
-  .viz-stack {
+  /* --- 12+ experience scale --- */
+  .scale {
     position: relative;
-    flex: none;
-    width: 86px;
-    height: 78px;
-    perspective: 300px;
+    padding-top: 6px;
   }
-  .viz-stack i {
+  .scale__ticks {
+    position: relative;
+    height: 26px;
+  }
+  .scale__ticks i {
     position: absolute;
-    left: 6px;
-    right: 6px;
-    top: 50%;
-    height: 22px;
-    margin-top: -11px;
-    border-radius: 5px;
-    border: 1.5px solid var(--gold-600);
-    background: rgba(232, 182, 62, 0.16);
-    transform: rotateX(60deg) rotateZ(-30deg) translate3d(0, 0, calc(var(--i) * 2px));
-    transition: transform 0.9s cubic-bezier(0.2, 0.9, 0.2, 1);
-    transition-delay: calc(450ms + (5 - var(--i)) * 60ms);
+    bottom: 0;
+    width: 2px;
+    height: 46%;
+    margin-left: -1px;
+    border-radius: 2px;
+    background: rgba(255, 255, 255, 0.14);
+    transition:
+      background-color 0.3s,
+      box-shadow 0.3s;
+    transition-delay: calc(650ms + var(--i) * 95ms);
   }
-  .viz-stack i:last-child {
+  .scale__ticks i.major {
+    height: 100%;
+  }
+  .mod:global(.is-in) .scale__ticks i {
     background: var(--gold-400);
-    border-color: var(--gold-600);
+    box-shadow: 0 0 8px rgba(232, 182, 62, 0.6);
   }
-  :global(.is-in) .viz-stack i {
-    transform: rotateX(60deg) rotateZ(-30deg) translate3d(0, 0, calc((var(--i) - 2.5) * 12px));
+  .scale__run {
+    position: relative;
+    height: 3px;
+    margin-top: 6px;
+    border-radius: 3px;
+    background: rgba(255, 255, 255, 0.08);
+  }
+  .scale__fill {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: var(--gold-grad);
+    box-shadow: 0 0 10px rgba(232, 182, 62, 0.55);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 1.25s cubic-bezier(0.5, 0, 0.2, 1) 0.6s;
+  }
+  .scale__marker {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    height: 0;
+    transform: translateX(-100%);
+    transition: transform 1.25s cubic-bezier(0.5, 0, 0.2, 1) 0.6s;
+  }
+  .scale__marker::after {
+    content: '';
+    position: absolute;
+    right: -6px;
+    top: -6px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #fff4cf;
+    box-shadow:
+      0 0 0 3px rgba(232, 182, 62, 0.35),
+      0 0 14px 2px rgba(243, 217, 139, 0.8);
+  }
+  .mod:global(.is-in) .scale__fill {
+    transform: scaleX(1);
+  }
+  .mod:global(.is-in) .scale__marker {
+    transform: translateX(0);
+  }
+  .scale__nums {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 0.55rem;
+    font-family: var(--font-mono);
+    font-size: 0.58rem;
+    letter-spacing: 0.06em;
+    color: var(--fg-mute);
   }
 
-  /* 72 h thermal curve */
-  .viz-curve {
-    display: grid;
-    gap: 0.35rem;
+  /* --- 6-layer mini board --- */
+  .mini {
+    flex: none;
+    align-self: flex-end;
+    width: 132px;
+    height: 112px;
+    perspective: 500px;
   }
-  .viz-curve svg {
+  .mini__rig {
+    position: relative;
+    width: 72px;
+    height: 84px;
+    margin: 30px auto 0;
+    transform-style: preserve-3d;
+    transform: rotateX(56deg) rotateZ(-36deg);
+  }
+  .mini__layer,
+  .mini__board {
+    position: absolute;
+    inset: 0;
     width: 100%;
-    height: 44px;
+    height: 100%;
+    transform: translateZ(calc(var(--i) * 2px));
+    transition: transform 1s cubic-bezier(0.2, 0.9, 0.2, 1);
+    transition-delay: calc(700ms + (5 - var(--i)) * 70ms);
+  }
+  .mini__layer {
+    border-radius: 6px;
+    border: 1.5px solid rgba(243, 217, 139, 0.75);
+    background: rgba(232, 182, 62, 0.14);
+    box-shadow: 0 0 12px rgba(232, 182, 62, 0.25);
+  }
+  .mini__layer:nth-child(even) {
+    background:
+      repeating-linear-gradient(45deg, rgba(232, 182, 62, 0.3) 0 1px, transparent 1px 5px),
+      rgba(232, 182, 62, 0.1);
+  }
+  .mini__board {
+    object-fit: contain;
+  }
+  .mod:global(.is-in) .mini__layer,
+  .mod:global(.is-in) .mini__board {
+    transform: translateZ(calc(var(--i) * 8px));
+  }
+
+  /* --- 72h thermal trace --- */
+  .trace {
+    display: grid;
+    gap: 0.4rem;
+  }
+  .trace__plot {
+    position: relative;
+    height: 58px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    background-image: linear-gradient(90deg, rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+    background-size: 33.333% 100%;
+  }
+  .trace__plot svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
     overflow: visible;
-    border-bottom: 1px solid var(--line);
-    background-image: linear-gradient(90deg, var(--line) 1px, transparent 1px);
-    background-size: 33.33% 100%;
-  }
-  .viz-curve path {
-    fill: none;
-    stroke: var(--gold-600);
-    stroke-width: 2;
-    vector-effect: non-scaling-stroke;
-    stroke-linejoin: round;
-  }
-  /* trace is "drawn" with a left-to-right wipe (dash tricks break with non-scaling strokes) */
-  .viz-curve svg {
-    clip-path: inset(-6px 100% -6px 0);
+    clip-path: inset(-8px 100% -8px 0);
     transition: clip-path 1.8s cubic-bezier(0.45, 0, 0.2, 1) 0.6s;
   }
-  :global(.is-in) > .viz-curve svg {
-    clip-path: inset(-6px 0 -6px 0);
+  .mod:global(.is-in) .trace__plot svg {
+    clip-path: inset(-8px -8px -8px 0);
   }
-  .viz-curve__axis {
+  .trace__line {
+    fill: none;
+    stroke: #f3d98b;
+    stroke-width: 2;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+    filter: drop-shadow(0 0 4px rgba(232, 182, 62, 0.8));
+  }
+  .trace__dot {
+    position: absolute;
+    right: -5px;
+    width: 10px;
+    height: 10px;
+    margin-top: -5px;
+    border-radius: 50%;
+    background: #fff4cf;
+    box-shadow: 0 0 12px 2px rgba(243, 217, 139, 0.85);
+    opacity: 0;
+    transform: scale(0.3);
+    transition:
+      opacity 0.3s 2.3s,
+      transform 0.5s var(--ease-out) 2.3s;
+  }
+  .trace__dot::after {
+    content: '';
+    position: absolute;
+    inset: -5px;
+    border-radius: 50%;
+    border: 1px solid rgba(243, 217, 139, 0.8);
+    opacity: 0;
+  }
+  .mod:global(.is-in) .trace__dot {
+    opacity: 1;
+    transform: scale(1);
+  }
+  .mod:global(.is-in) .trace__dot::after {
+    animation: dotPing 2.2s ease-out 2.6s infinite;
+  }
+  @keyframes dotPing {
+    0% {
+      opacity: 0.9;
+      transform: scale(0.6);
+    }
+    100% {
+      opacity: 0;
+      transform: scale(2.2);
+    }
+  }
+  .trace__axis {
     display: flex;
     justify-content: space-between;
     font-family: var(--font-mono);
@@ -559,53 +807,135 @@ const curve = (() => {
     color: var(--fg-mute);
   }
 
-  /* NDA seal ring */
-  .stat__seal {
+  /* --- NDA dial --- */
+  .seal {
     display: flex;
     align-items: center;
-    gap: 0.75rem;
+    gap: 1rem;
+  }
+  .seal__txt {
     font-family: var(--font-mono);
-    font-size: 0.62rem;
-    letter-spacing: 0.08em;
+    font-size: 0.6rem;
+    letter-spacing: 0.1em;
+    line-height: 1.7;
     text-transform: uppercase;
-    line-height: 1.4;
     color: var(--fg-mute);
   }
-  .viz-ring {
+  .dial {
     position: relative;
     flex: none;
-    display: grid;
-    place-items: center;
-    width: 48px;
-    height: 48px;
-    color: var(--gold-600);
+    width: 108px;
   }
-  .viz-ring svg {
-    position: absolute;
-    inset: 0;
-    transform: rotate(-90deg);
+  .dial svg {
+    display: block;
+    width: 100%;
+    overflow: visible;
   }
-  .viz-ring circle {
+  .dial__track,
+  .dial__fill {
     fill: none;
-    stroke-width: 3;
-  }
-  .viz-ring .track {
-    stroke: rgba(20, 18, 12, 0.1);
-  }
-  .viz-ring .fill {
-    stroke: var(--gold-500);
+    stroke-width: 5;
     stroke-linecap: round;
+  }
+  .dial__track {
+    stroke: rgba(255, 255, 255, 0.09);
+  }
+  .dial__fill {
+    stroke: var(--gold-400);
     stroke-dasharray: 100;
     stroke-dashoffset: 100;
-    transition: stroke-dashoffset 1.6s cubic-bezier(0.45, 0, 0.2, 1) 0.7s;
+    filter: drop-shadow(0 0 4px rgba(232, 182, 62, 0.7));
+    transition: stroke-dashoffset 1.7s cubic-bezier(0.45, 0, 0.2, 1) 0.7s;
   }
-  :global(.is-in) .viz-ring .fill {
+  .dial__tick {
+    stroke: rgba(255, 255, 255, 0.22);
+    stroke-width: 1;
+  }
+  .dial__tick.major {
+    stroke: rgba(243, 217, 139, 0.7);
+    stroke-width: 1.5;
+  }
+  .dial__needle {
+    transform-box: view-box;
+    transform-origin: 60px 56px;
+    transform: rotate(-120deg);
+    transition: transform 1.7s cubic-bezier(0.34, 1.25, 0.4, 1) 0.7s;
+  }
+  .dial__needle line {
+    stroke: #fff4cf;
+    stroke-width: 2;
+    stroke-linecap: round;
+  }
+  .dial__needle circle {
+    fill: #0b0b0d;
+    stroke: var(--gold-300);
+    stroke-width: 2;
+  }
+  .mod:global(.is-in) .dial__fill {
     stroke-dashoffset: 0;
   }
+  .mod:global(.is-in) .dial__needle {
+    transform: rotate(120deg);
+  }
+  .dial__icon {
+    position: absolute;
+    left: 50%;
+    bottom: -2px;
+    translate: -50% 0;
+    display: grid;
+    place-items: center;
+    color: var(--gold-300);
+  }
 
-  @media (max-width: 559px) {
-    .bento {
-      grid-template-columns: minmax(0, 1fr);
+  /* ================= responsive ================= */
+  @media (max-width: 1023px) {
+    .console__bar {
+      padding: 0 1.4rem;
+    }
+  }
+  @media (max-width: 680px) {
+    .console {
+      border-radius: 24px;
+    }
+    .console__id {
+      display: none;
+    }
+    .console__bar {
+      justify-content: center;
+    }
+    .mods {
+      grid-auto-flow: row dense;
+    }
+    .mod--years,
+    .mod--burn {
+      grid-column: 1 / -1;
+    }
+    .mod {
+      min-height: 0;
+    }
+    .mod--layers .mod__split {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+    .mod--layers .mini {
+      align-self: center;
+      height: 100px;
+    }
+    .mod--layers .mod__num,
+    .mod--nda .mod__num {
+      font-size: 2.4rem;
+    }
+    .seal {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.5rem;
+    }
+    .seal .dial {
+      align-self: center;
+      width: 100px;
+    }
+    .seal__txt {
+      font-size: 0.56rem;
     }
     .chain__step {
       grid-template-columns: 44px 1fr;
@@ -622,22 +952,18 @@ const curve = (() => {
       grid-column: 2;
       justify-self: start;
     }
-    .stat {
-      min-height: 0;
+    .chain__stamp {
+      width: 72px;
+      height: 72px;
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    .chain__stamp,
-    .chain__pass,
-    .chain__node,
-    .viz-ticks i,
-    .viz-stack i,
-    .viz-curve svg,
-    .viz-ring .fill,
-    .stat::after,
-    .chain__list::after {
+    .console *,
+    .console *::before,
+    .console *::after {
       transition-duration: 0.01s !important;
       transition-delay: 0s !important;
+      animation: none !important;
     }
   }
 </style>
