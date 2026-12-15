@@ -17,6 +17,9 @@ import { CASE_STUDIES } from '../data/caseStudies';
 import { GALLERY } from '../data/gallery';
 import markRaw from '../assets/images/brand/tekfound-mark.svg?raw';
 import board from '../assets/images/work/stm32-board-cutout.png';
+import type { ImageMetadata } from 'astro';
+const founderPhotos = import.meta.glob<{ default: ImageMetadata }>('../assets/images/team/jagdish-ramchandani.{jpg,jpeg,png,webp}', { eager: true });
+const founderPhoto = Object.values(founderPhotos)[0]?.default;
 
 const markPath = markRaw.match(/<path[^>]*d="([^"]+)"/)?.[1] ?? '';
 const markView = markRaw.match(/viewBox="([^"]+)"/)?.[1] ?? '0 0 1000 700';
@@ -100,7 +103,13 @@ const pages = 7;
       <header class="ph"><span class="mono">02 — LEADERSHIP</span><span class="mono">{SITE.name}</span></header>
       <div class="founder">
         <div class="founder__badge">
-          <span class="founder__mono">JR</span>
+          {
+            founderPhoto ? (
+              <Image src={founderPhoto} alt={`${FOUNDER.name}, ${FOUNDER.role}`} width={600} class="founder__photo" />
+            ) : (
+              <span class="founder__mono">JR</span>
+            )
+          }
           <span class="founder__yrs">{FOUNDER.experience}<small>years hands-on</small></span>
         </div>
         <div>
@@ -500,6 +509,16 @@ const pages = 7;
     font-size: 46pt;
     color: #e8b63e;
     background: radial-gradient(closest-side, rgba(232, 182, 62, 0.12), transparent);
+  }
+  .founder__photo {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4 / 5;
+    object-fit: cover;
+    object-position: 50% 18%;
+    border-radius: 3mm;
+    border: 0.4mm solid #e8b63e;
   }
   .founder__yrs {
     padding: 3mm 4mm;
