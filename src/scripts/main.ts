@@ -563,7 +563,12 @@ function boot() {
   initHeader();
   initMenu();
   initOpenStatus();
-  initReveal();
+  // while the first-visit loader covers the page, hold the reveals so they play as it lifts
+  if (document.documentElement.classList.contains('boot-lock')) {
+    document.addEventListener('tekfound:booted', initReveal, { once: true });
+  } else {
+    initReveal();
+  }
   initScrollScenes();
   initTilt();
   initCounters();

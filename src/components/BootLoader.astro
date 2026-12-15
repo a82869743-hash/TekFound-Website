@@ -1,0 +1,669 @@
+---
+/**
+ * First-visit loader (once per browser session). A 2D board "powers up" while the page
+ * really loads: the Tekfound mark on the chip fills with gold as the percentage rises,
+ * traces route out to their parts one by one, and the power LED lights at 100%.
+ *
+ * Progress is real (page parsed, fonts ready, above-the-fold images, window load), with a
+ * short minimum so the animation reads, and a hard cap so it never blocks the site.
+ * The head script in BaseLayout adds html.is-booting; without JS the loader never shows.
+ */
+import markRaw from '../assets/images/brand/tekfound-mark.svg?raw';
+import { SITE } from '../config/site';
+
+const markD = markRaw.match(/ d="([^"]+)"/)?.[1] ?? '';
+const markVb = markRaw.match(/viewBox="([^"]+)"/)?.[1] ?? '0 0 1000 700';
+
+/* Traces leave the chip's pins and route to a via or a part. Order = the order they light. */
+const traces = [
+  { d: 'M166 106V44', end: [166, 44] },
+  { d: 'M214 166H286', end: null },
+  { d: 'M154 214V282', end: [154, 282] },
+  { d: 'M106 154H34', end: null },
+  { d: 'M142 106V80L118 56H70', end: [70, 56] },
+  { d: 'M214 142H240L258 124V100', end: [258, 100] },
+  { d: 'M178 214V240L200 262H234', end: null },
+  { d: 'M106 178H80L60 198V222', end: [60, 222] },
+  { d: 'M190 106V88L214 64H250', end: null },
+  { d: 'M214 190H232L254 212H272', end: [272, 212] },
+  { d: 'M130 214V228L108 250H66', end: [66, 250] },
+  { d: 'M106 130H86L64 108V92', end: [64, 92] },
+].map((t, i) => ({ ...t, at: (0.07 + i * 0.068).toFixed(3) }));
+
+const vias = traces.flatMap((t) => (t.end ? [{ x: t.end[0], y: t.end[1], at: t.at }] : []));
+const pins = [-30, -18, -6, 6, 18, 30].map((o) => 160 + o);
+const place = `${SITE.address.locality} GIDC · ${SITE.address.city}`;
+---
+
+<div id="boot" class="boot" aria-hidden="true">
+  <div class="boot__grid"></div>
+
+  <div class="boot__top mono">
+    <span class="boot__brand">
+      <svg viewBox={markVb}><use href="#bootMark"></use></svg>
+      Tekfound <b>System</b>
+    </span>
+    <span class="boot__state"><i></i><span data-boot-state>Initialising</span></span>
+  </div>
+
+  <div class="boot__stage">
+    <svg class="boot__art" viewBox="0 0 320 320">
+      <defs>
+        <path id="bootMark" d={markD} fill-rule="evenodd"></path>
+        <clipPath id="bootMarkClip"><use href="#bootMark"></use></clipPath>
+        <linearGradient id="bootGold" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#F8DC86"></stop>
+          <stop offset=".5" stop-color="#E8B63E"></stop>
+          <stop offset="1" stop-color="#B98620"></stop>
+        </linearGradient>
+        <!-- user-space so perfectly straight traces still paint -->
+        <linearGradient id="bootCopper" gradientUnits="userSpaceOnUse" x1="20" y1="20" x2="300" y2="300">
+          <stop offset="0" stop-color="#F3D98B"></stop>
+          <stop offset=".5" stop-color="#E8B63E"></stop>
+          <stop offset="1" stop-color="#C2901F"></stop>
+        </linearGradient>
+        <radialGradient id="bootGlow" cx=".5" cy=".5" r=".5">
+          <stop offset="0" stop-color="rgba(232,182,62,.35)"></stop>
+          <stop offset="1" stop-color="rgba(232,182,62,0)"></stop>
+        </radialGradient>
+        <radialGradient id="bootLed" cx=".5" cy=".5" r=".5">
+          <stop offset="0" stop-color="rgba(255,236,170,.95)"></stop>
+          <stop offset=".35" stop-color="rgba(232,182,62,.45)"></stop>
+          <stop offset="1" stop-color="rgba(232,182,62,0)"></stop>
+        </radialGradient>
+      </defs>
+
+      <!-- board -->
+      <rect class="boot__board" x="20" y="20" width="280" height="280" rx="18"></rect>
+      <rect class="boot__board-in" x="27" y="27" width="266" height="266" rx="13"></rect>
+      {
+        [
+          [40, 40],
+          [280, 40],
+          [40, 280],
+          [280, 280],
+        ].map(([x, y]) => (
+          <g class="boot__hole">
+            <circle cx={x} cy={y} r="7.5" />
+            <circle cx={x} cy={y} r="3.2" />
+          </g>
+        ))
+      }
+      <text class="boot__silk" x="160" y="297" text-anchor="middle">TF-01 · REV A</text>
+
+      <!-- parts -->
+      <rect class="boot__part" x="250" y="57" width="26" height="14" rx="7" data-at={traces[8].at}></rect>
+      <text class="boot__silk" x="263" y="84" text-anchor="middle">X1</text>
+      <rect class="boot__part" x="22" y="146" width="12" height="16" rx="2" data-at={traces[3].at}></rect>
+      <rect class="boot__part" x="286" y="158" width="12" height="16" rx="2" data-at={traces[1].at}></rect>
+      <rect class="boot__part" x="214" y="88" width="13" height="7" rx="1.5" data-at=".5"></rect>
+      <rect class="boot__part" x="93" y="225" width="13" height="7" rx="1.5" data-at=".62"></rect>
+      <rect class="boot__part" x="196" y="230" width="7" height="13" rx="1.5" data-at=".74"></rect>
+      <text class="boot__silk" x="244" y="282" text-anchor="middle">PWR</text>
+
+      <!-- traces: ghost route, copper that draws in, and a current pulse -->
+      {traces.map((t) => <path class="boot__ghost" d={t.d} />)}
+      {traces.map((t) => <path class="boot__trace" d={t.d} pathLength="1" data-at={t.at} />)}
+      {traces.map((t, i) => <path class="boot__pulse" d={t.d} pathLength="1" data-at={t.at} style={`--k:${i % 4}`} />)}
+      {vias.map((v) => <circle class="boot__via" cx={v.x} cy={v.y} r="4" data-at={v.at} />)}
+
+      <!-- chip -->
+      <circle class="boot__halo" cx="160" cy="160" r="104" fill="url(#bootGlow)"></circle>
+      <g class="boot__pins" data-at="0.03">
+        {
+          pins.map((c) => (
+            <>
+              <rect x={c - 2} y="106" width="4" height="10" rx="1" />
+              <rect x={c - 2} y="204" width="4" height="10" rx="1" />
+              <rect x="106" y={c - 2} width="10" height="4" rx="1" />
+              <rect x="204" y={c - 2} width="10" height="4" rx="1" />
+            </>
+          ))
+        }
+      </g>
+      <rect class="boot__chip" x="116" y="116" width="88" height="88" rx="7"></rect>
+      <circle class="boot__dot" cx="126" cy="126" r="2.2"></circle>
+      <svg x="128" y="134" width="64" height="45" viewBox={markVb}>
+        <use class="boot__mark-dim" href="#bootMark"></use>
+        <g clip-path="url(#bootMarkClip)">
+          <rect class="boot__mark-fill" width="1000" height="720" fill="url(#bootGold)" data-boot-mark></rect>
+        </g>
+      </svg>
+      <text class="boot__chip-label" x="160" y="194" text-anchor="middle">TEKFOUND</text>
+
+      <!-- power LED -->
+      <circle class="boot__led-glow" cx="244" cy="262" r="34" fill="url(#bootLed)"></circle>
+      <rect class="boot__part boot__led" x="234" y="255" width="20" height="14" rx="3" data-at={traces[6].at}></rect>
+      <circle class="boot__led-core" cx="244" cy="262" r="3.6"></circle>
+    </svg>
+
+    <div class="boot__readout">
+      <p class="boot__num"><span data-boot-num>000</span><small>%</small></p>
+      <div class="boot__bar">
+        <i data-boot-fill></i>
+        <span data-boot-head><b></b></span>
+      </div>
+      <div class="boot__meta mono">
+        <span><em>›</em> <span data-boot-msg>Powering rails</span></span>
+        <span class="boot__ticks"><span>0</span><span>50</span><span>100</span></span>
+      </div>
+    </div>
+  </div>
+
+  <div class="boot__bottom mono">
+    <span>{SITE.tagline}</span>
+    <span>{place}</span>
+  </div>
+</div>
+
+<script is:inline>
+  (function () {
+    var d = document.documentElement;
+    var root = document.getElementById('boot');
+    if (!root) return;
+    if (!d.classList.contains('is-booting')) {
+      root.remove();
+      return;
+    }
+    d.classList.add('boot-lock');
+
+    var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var MIN = reduce ? 700 : 1900; // the bar cannot reach 100% sooner than this
+    var MAX = 8000; // never hold the site back longer than this
+    var t0 = performance.now();
+    var num = root.querySelector('[data-boot-num]');
+    var fill = root.querySelector('[data-boot-fill]');
+    var head = root.querySelector('[data-boot-head]');
+    var mark = root.querySelector('[data-boot-mark]');
+    var msg = root.querySelector('[data-boot-msg]');
+    var steps = [].slice
+      .call(root.querySelectorAll('[data-at]'))
+      .map(function (el) {
+        return [parseFloat(el.getAttribute('data-at')), el];
+      })
+      .sort(function (a, b) {
+        return a[0] - b[0];
+      });
+    var msgs = [
+      [0, 'Powering rails'],
+      [0.2, 'Booting controller'],
+      [0.42, 'Routing traces'],
+      [0.66, 'Running self-test'],
+      [0.88, 'Calibrating outputs'],
+    ];
+    var si = 0, mi = 0, shown = 0, lastN = -1, done = false;
+    var loaded = document.readyState === 'complete';
+    var marks = 0, imgs = 0, imgsDone = 0, domReady = false;
+
+    function imgOk() {
+      imgsDone++;
+    }
+    function onDom() {
+      if (domReady) return;
+      domReady = true;
+      marks++;
+      for (var i = 0; i < document.images.length; i++) {
+        var im = document.images[i];
+        if (im.complete || im.loading === 'lazy') continue;
+        imgs++;
+        im.addEventListener('load', imgOk);
+        im.addEventListener('error', imgOk);
+      }
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', onDom);
+    else onDom();
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(
+        function () { marks++; },
+        function () { marks++; }
+      );
+    } else marks++;
+    window.addEventListener('load', function () {
+      loaded = true;
+    });
+
+    function realProgress() {
+      var img = domReady ? (imgs ? imgsDone / imgs : 1) : 0;
+      return (marks + img) / 3;
+    }
+
+    function frame(now) {
+      if (done) return;
+      var el = now - t0;
+      if (el > MAX) loaded = true;
+      var creep = 0.86 * (1 - Math.exp(-el / 2600));
+      var target = loaded ? 1 : Math.min(0.94, Math.max(realProgress() * 0.94, creep));
+      var goal = Math.min(target, el / MIN);
+      if (goal > shown) shown = Math.min(goal, shown + Math.max((goal - shown) * 0.09, 0.0045));
+
+      var n = Math.round(shown * 100);
+      if (n !== lastN) {
+        lastN = n;
+        num.textContent = (n < 10 ? '00' : n < 100 ? '0' : '') + n;
+        fill.style.transform = 'scaleX(' + shown + ')';
+        head.style.transform = 'translateX(' + shown * 100 + '%)';
+        mark.style.transform = 'translateY(' + (1 - shown) * 100 + '%)';
+        while (si < steps.length && steps[si][0] <= shown) {
+          steps[si][1].classList.add('on');
+          si++;
+        }
+        while (mi + 1 < msgs.length && msgs[mi + 1][0] <= shown) {
+          mi++;
+          msg.textContent = msgs[mi][1];
+        }
+      }
+      if (loaded && shown >= 0.999) return finish();
+      requestAnimationFrame(frame);
+    }
+
+    function finish() {
+      done = true;
+      num.textContent = '100';
+      msg.textContent = 'System ready';
+      root.querySelector('[data-boot-state]').textContent = 'Online';
+      root.classList.add('is-ready');
+      try {
+        sessionStorage.setItem('tf-booted', '1');
+      } catch (e) {}
+      setTimeout(function () {
+        root.classList.add('is-leaving');
+        d.classList.remove('boot-lock');
+        document.dispatchEvent(new CustomEvent('tekfound:booted'));
+        setTimeout(function () {
+          d.classList.remove('is-booting');
+          root.remove();
+        }, reduce ? 400 : 1150);
+      }, reduce ? 150 : 500);
+    }
+
+    requestAnimationFrame(frame);
+  })();
+</script>
+
+<style>
+  .boot {
+    position: fixed;
+    inset: 0;
+    z-index: 10001;
+    display: none;
+    grid-template-rows: auto 1fr auto;
+    padding: clamp(1.1rem, 0.8rem + 1.5vw, 2.2rem) clamp(1.1rem, 0.6rem + 2.5vw, 3rem);
+    background:
+      radial-gradient(ellipse 55% 45% at 50% 42%, rgba(232, 182, 62, 0.09), transparent 70%),
+      #08080a;
+    color: var(--fg);
+    will-change: transform;
+  }
+  :global(html.is-booting) .boot {
+    display: grid;
+    /* safety net: if the script never finishes, get out of the way */
+    animation: bootFailsafe 0.5s 11s forwards;
+  }
+  :global(html.boot-lock) {
+    overflow: hidden;
+  }
+  @keyframes bootFailsafe {
+    to {
+      opacity: 0;
+      visibility: hidden;
+    }
+  }
+  .boot::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--gold-400) 30%, var(--gold-200) 50%, var(--gold-400) 70%, transparent);
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  .boot__grid {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image:
+      linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+    background-size: 56px 56px;
+    background-position: center;
+    -webkit-mask-image: radial-gradient(ellipse 50% 55% at 50% 45%, #000, transparent 75%);
+    mask-image: radial-gradient(ellipse 50% 55% at 50% 45%, #000, transparent 75%);
+  }
+
+  .boot__top,
+  .boot__bottom {
+    position: relative;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    font-size: var(--fs-micro);
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--fg-mute);
+  }
+  .boot__brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.65rem;
+    color: var(--fg);
+  }
+  .boot__brand svg {
+    width: 34px;
+    height: 24px;
+    fill: var(--gold-400);
+  }
+  .boot__brand b {
+    font-weight: 400;
+    color: var(--gold-400);
+  }
+  .boot__state {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+  }
+  .boot__state i {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--gold-400);
+    box-shadow: 0 0 10px var(--gold-400);
+    animation: bootBlink 1s steps(2, jump-none) infinite;
+  }
+  .is-ready .boot__state i {
+    animation: none;
+  }
+  @keyframes bootBlink {
+    50% {
+      opacity: 0.25;
+    }
+  }
+
+  .boot__stage {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: clamp(1.4rem, 1rem + 1.5vw, 2.2rem);
+    transition:
+      opacity 0.5s var(--ease-out),
+      transform 0.7s var(--ease-out);
+  }
+  .boot__art {
+    width: min(72vw, 50vh, 400px);
+    height: auto;
+    overflow: visible;
+  }
+
+  /* board */
+  .boot__board {
+    fill: #0f0f12;
+    stroke: rgba(232, 182, 62, 0.3);
+    stroke-width: 1.2;
+  }
+  .boot__board-in {
+    fill: none;
+    stroke: rgba(255, 255, 255, 0.05);
+    stroke-dasharray: 2 4;
+  }
+  .boot__hole circle:first-child {
+    fill: #08080a;
+    stroke: rgba(232, 182, 62, 0.35);
+    stroke-width: 1.2;
+  }
+  .boot__hole circle:last-child {
+    fill: rgba(232, 182, 62, 0.25);
+  }
+  .boot__silk {
+    font-family: var(--font-mono);
+    font-size: 7px;
+    letter-spacing: 0.14em;
+    fill: rgba(255, 255, 255, 0.28);
+  }
+  .boot__part {
+    fill: #141418;
+    stroke: rgba(255, 255, 255, 0.14);
+    stroke-width: 1;
+    transition:
+      fill 0.4s 0.55s,
+      stroke 0.4s 0.55s;
+  }
+  .boot__part.on {
+    fill: rgba(232, 182, 62, 0.16);
+    stroke: rgba(232, 182, 62, 0.85);
+  }
+
+  /* traces */
+  .boot__ghost,
+  .boot__trace,
+  .boot__pulse {
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .boot__ghost {
+    stroke: rgba(255, 255, 255, 0.07);
+    stroke-width: 1.6;
+  }
+  .boot__trace {
+    stroke: url(#bootCopper);
+    stroke-width: 1.8;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    transition: stroke-dashoffset 0.7s var(--ease-out);
+  }
+  .boot__trace.on {
+    stroke-dashoffset: 0;
+  }
+  .boot__pulse {
+    stroke: #fff1c4;
+    stroke-width: 2.4;
+    stroke-dasharray: 0.08 1;
+    stroke-dashoffset: 1.08;
+    opacity: 0;
+  }
+  .boot__pulse.on {
+    opacity: 1;
+    animation: bootPulse 1.5s linear infinite;
+    animation-delay: calc(0.7s + var(--k) * 0.3s);
+  }
+  @keyframes bootPulse {
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+  .boot__via {
+    fill: #0b0b0d;
+    stroke: rgba(232, 182, 62, 0.35);
+    stroke-width: 1.3;
+    transition:
+      fill 0.3s 0.6s,
+      stroke 0.3s 0.6s;
+  }
+  .boot__via.on {
+    fill: var(--gold-400);
+    stroke: var(--gold-200);
+  }
+
+  /* chip */
+  .boot__halo {
+    opacity: 0.35;
+    transition: opacity 0.6s;
+  }
+  .is-ready .boot__halo {
+    opacity: 1;
+  }
+  .boot__pins rect {
+    fill: #2a2820;
+    transition: fill 0.5s;
+  }
+  .boot__pins.on rect {
+    fill: #b48a2c;
+  }
+  .boot__chip {
+    fill: #121215;
+    stroke: rgba(255, 255, 255, 0.16);
+    stroke-width: 1.2;
+    transition: stroke 0.5s;
+  }
+  .is-ready .boot__chip {
+    stroke: var(--gold-300);
+  }
+  .boot__dot {
+    fill: rgba(255, 255, 255, 0.25);
+  }
+  .boot__mark-dim {
+    fill: rgba(232, 182, 62, 0.13);
+  }
+  .boot__mark-fill {
+    transform-box: fill-box;
+    transform: translateY(100%);
+  }
+  .boot__chip-label {
+    font-family: var(--font-mono);
+    font-size: 6.5px;
+    letter-spacing: 0.22em;
+    fill: rgba(255, 255, 255, 0.35);
+  }
+
+  /* LED */
+  .boot__led-core {
+    fill: #3b2f12;
+    transition: fill 0.25s;
+  }
+  .boot__led-glow {
+    opacity: 0;
+    transform-box: fill-box;
+    transform-origin: center;
+    transform: scale(0.6);
+    transition:
+      opacity 0.35s,
+      transform 0.5s var(--ease-out);
+  }
+  .is-ready .boot__led-core {
+    fill: #fff4cc;
+  }
+  .is-ready .boot__led-glow {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* readout */
+  .boot__readout {
+    display: grid;
+    gap: 0.85rem;
+    width: min(100%, 360px);
+  }
+  .boot__num {
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 0.15em;
+    font-family: var(--font-display);
+    font-stretch: 120%;
+    font-weight: 760;
+    font-size: clamp(3.4rem, 2.6rem + 3.6vw, 5.6rem);
+    line-height: 0.9;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+    background: var(--gold-grad);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .boot__num small {
+    margin-top: 0.3em;
+    font-size: 0.32em;
+    letter-spacing: 0;
+  }
+  .boot__bar {
+    position: relative;
+    height: 2px;
+    border-radius: 2px;
+    background: rgba(255, 255, 255, 0.09);
+  }
+  .boot__bar i {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: linear-gradient(90deg, var(--gold-600), var(--gold-300));
+    transform-origin: left;
+    transform: scaleX(0);
+  }
+  .boot__bar > span {
+    position: absolute;
+    inset: 0;
+    transform: translateX(0);
+  }
+  .boot__bar b {
+    position: absolute;
+    left: -4px;
+    top: -3px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #fff1c4;
+    box-shadow:
+      0 0 0 3px rgba(232, 182, 62, 0.25),
+      0 0 14px var(--gold-400);
+  }
+  .boot__meta {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    font-size: var(--fs-micro);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--fg-dim);
+  }
+  .boot__meta em {
+    font-style: normal;
+    color: var(--gold-400);
+  }
+  .boot__ticks {
+    display: flex;
+    gap: 0.9rem;
+    color: var(--fg-mute);
+  }
+
+  /* exit: the whole panel lifts away with a gold edge */
+  .is-leaving .boot__stage {
+    opacity: 0;
+    transform: translate3d(0, -36px, 0) scale(0.97);
+  }
+  .boot.is-leaving {
+    transform: translate3d(0, -100%, 0);
+    transition: transform 1s cubic-bezier(0.76, 0, 0.24, 1) 0.12s;
+  }
+  .boot.is-leaving::after {
+    opacity: 1;
+  }
+
+  @media (max-width: 560px) {
+    .boot__bottom span:last-child,
+    .boot__ticks {
+      display: none;
+    }
+    .boot__bottom {
+      justify-content: center;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .boot__trace,
+    .boot__part,
+    .boot__via {
+      transition: none;
+    }
+    .boot__pulse.on,
+    .boot__state i {
+      animation: none;
+    }
+    .boot.is-leaving {
+      transform: none;
+      opacity: 0;
+      transition: opacity 0.35s;
+    }
+  }
+</style>

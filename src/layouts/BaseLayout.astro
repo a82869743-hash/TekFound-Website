@@ -5,6 +5,7 @@ import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import CtaBand from '../components/CtaBand.astro';
 import FloatingActions from '../components/FloatingActions.astro';
+import BootLoader from '../components/BootLoader.astro';
 import { organizationSchema, websiteSchema, breadcrumbSchema } from '../lib/schema';
 
 interface Props extends SEOProps {
@@ -29,6 +30,10 @@ const schemas = [
     <script is:inline>
       document.documentElement.classList.remove('no-js');
       document.documentElement.classList.add('js');
+      // first page of a browser session gets the power-up loader (components/BootLoader.astro)
+      try {
+        if (!sessionStorage.getItem('tf-booted')) document.documentElement.classList.add('is-booting');
+      } catch (e) {}
     </script>
     <meta name="theme-color" content="#0b0b0d" />
     <meta name="format-detection" content="telephone=no" />
@@ -42,6 +47,7 @@ const schemas = [
     <slot name="head" />
   </head>
   <body>
+    <BootLoader />
     <a class="skip-link" href="#main">Skip to content</a>
     <Header />
     <main id="main">
