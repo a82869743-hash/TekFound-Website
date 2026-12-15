@@ -1,7 +1,7 @@
 ---
 /**
  * Client voices — a dark card deck on the paper section. The front card's quote
- * writes itself in word by word; the rest of the deck fans out behind it. A client
+ * writes itself in phrase by phrase; the rest of the deck fans out behind it. A client
  * index on the left doubles as navigation and shows the autoplay timer.
  * Autoplay pauses on hover / focus / off-screen and is off for reduced motion.
  * Swipe, arrow keys, the arrows and the index all drive the same state.
@@ -22,8 +22,15 @@ const items = TESTIMONIALS.map((t, i) => {
     .map((w) => w[0])
     .slice(0, 2)
     .join('');
-  return { ...t, who, sub, initials, no: String(i + 1).padStart(2, '0'), words: t.quote.split(/\s+/) };
+  return { ...t, who, sub, initials, no: String(i + 1).padStart(2, '0'), phrases: toPhrases(t.quote) };
 });
+// the quote writes in phrase by phrase (3 words each): a third of the animated elements a word-by-word reveal needs
+function toPhrases(quote: string) {
+  const words = `\u201c${quote.trim()}\u201d`.split(/\s+/);
+  const out: string[] = [];
+  for (let k = 0; k < words.length; k += 3) out.push(words.slice(k, k + 3).join(' '));
+  return out;
+}
 ---
 
 <section class="testi theme-paper section" aria-labelledby="testi-title">
@@ -76,10 +83,10 @@ const items = TESTIMONIALS.map((t, i) => {
                 </div>
                 <blockquote class="tcard__quote">
                   <p>
-                    {t.words.map((w, k) => (
+                    {t.phrases.map((w, k) => (
                       <>
-                        <span class="tw" style={`--w:${Math.min(k, 60)}`}>
-                          {k === 0 ? `“${w}` : k === t.words.length - 1 ? `${w}”` : w}
+                        <span class="tw" style={`--w:${Math.min(k, 24)}`}>
+                          {w}
                         </span>{' '}
                       </>
                     ))}
@@ -570,7 +577,7 @@ const items = TESTIMONIALS.map((t, i) => {
     color: #f3efe7;
     text-wrap: pretty;
   }
-  /* quote writes itself in, word by word, whenever a card comes to the front */
+  /* quote writes itself in, phrase by phrase, whenever a card comes to the front */
   .tw {
     display: inline-block;
   }
@@ -578,8 +585,8 @@ const items = TESTIMONIALS.map((t, i) => {
     opacity: 0;
     transform: translate3d(0, 0.35em, 0);
     transition:
-      opacity 0.5s var(--ease-out),
-      transform 0.7s var(--ease-out);
+      opacity 0.45s var(--ease-out),
+      transform 0.6s var(--ease-out);
   }
   :global(.js) .is-enhanced .tcard.is-leaving .tw {
     opacity: 1;
@@ -589,7 +596,7 @@ const items = TESTIMONIALS.map((t, i) => {
   :global(.js) .is-enhanced .tcard[data-pos='0'] .tw {
     opacity: 1;
     transform: none;
-    transition-delay: calc(260ms + var(--w) * 18ms);
+    transition-delay: calc(240ms + var(--w) * 45ms);
   }
   .tcard__by {
     display: flex;

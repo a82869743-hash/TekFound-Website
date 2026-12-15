@@ -105,10 +105,12 @@ const cards = INDUSTRIES.map((it) => ({ ...it, d: signal(it.signal) }));
                 <span class="ind__ch">CH{i + 1}</span>
                 {it.scope}
               </span>
-              <svg viewBox={`0 0 ${VW} ${VH}`} preserveAspectRatio="none">
-                <path d={it.d} class="ind__glow"/>
-                <path d={it.d} class="ind__sig"/>
-              </svg>
+              <span class="ind__wipe">
+                <svg viewBox={`0 0 ${VW} ${VH}`} preserveAspectRatio="none">
+                  <path d={it.d} class="ind__glow"/>
+                  <path d={it.d} class="ind__sig"/>
+                </svg>
+              </span>
               <span class="ind__scan" />
             </div>
 
@@ -273,11 +275,19 @@ const cards = INDUSTRIES.map((it) => ({ ...it, d: signal(it.signal) }));
     color: var(--accent-ink);
     font-weight: 600;
   }
-  .ind__scope svg {
+  /* the wipe box clips; the svg inside sits 10px in from its top and bottom edges so the glow isn't cut */
+  .ind__wipe {
     position: absolute;
     left: 0;
     right: 0;
-    bottom: 4px;
+    bottom: -6px;
+    height: 82px;
+    overflow: hidden;
+  }
+  .ind__scope svg {
+    position: absolute;
+    left: 0;
+    bottom: 10px;
     width: 100%;
     height: 62px;
     overflow: visible;
@@ -288,11 +298,17 @@ const cards = INDUSTRIES.map((it) => ({ ...it, d: signal(it.signal) }));
     stroke-linejoin: round;
     stroke-linecap: round;
   }
-  /* the trace sweeps in left → right like a scope acquisition */
+  /* the trace sweeps in left → right like a scope acquisition: the box slides in from the left while the
+     svg slides the other way by the same amount, so the trace stays put and only the window moves.
+     Two composited transforms instead of an animated clip-path, which repaints every frame. */
+  .ind__wipe,
   .ind__scope svg {
-    clip-path: inset(-10px 100% -10px 0);
-    transition: clip-path 1.8s cubic-bezier(0.45, 0, 0.2, 1);
+    transform: translate3d(-100%, 0, 0);
+    transition: transform 1.8s cubic-bezier(0.45, 0, 0.2, 1);
     transition-delay: calc(var(--d, 0) * 1ms + 350ms);
+  }
+  .ind__scope svg {
+    transform: translate3d(100%, 0, 0);
   }
   .ind__sig {
     stroke: var(--sig);
@@ -302,8 +318,9 @@ const cards = INDUSTRIES.map((it) => ({ ...it, d: signal(it.signal) }));
     stroke: rgba(232, 182, 62, 0.22);
     stroke-width: 6;
   }
+  .ind__card:global(.is-in) .ind__wipe,
   .ind__card:global(.is-in) .ind__scope svg {
-    clip-path: inset(-10px 0 -10px 0);
+    transform: none;
   }
   .ind__scan {
     position: absolute;
@@ -337,8 +354,9 @@ const cards = INDUSTRIES.map((it) => ({ ...it, d: signal(it.signal) }));
     color: #cfcabf;
   }
   @media (prefers-reduced-motion: reduce) {
+    .ind__wipe,
     .ind__scope svg {
-      clip-path: none;
+      transform: none;
       transition: none;
     }
     .ind__card:hover .ind__scan {

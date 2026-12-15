@@ -158,9 +158,12 @@ function initScrollScenes() {
   const update = () => {
     ticking = false;
     const h = window.innerHeight;
-    scenes.forEach((el) => {
-      if (!active.has(el)) return;
-      const r = el.getBoundingClientRect();
+    // read every rect first, then write: interleaving reads and writes forces a style/layout pass per scene
+    const sceneRects = scenes.map((el) => (active.has(el) ? el.getBoundingClientRect() : null));
+    const scrubRects = scrubs.map((s) => (active.has(s.el) ? s.el.getBoundingClientRect() : null));
+    scenes.forEach((el, idx) => {
+      const r = sceneRects[idx];
+      if (!r) return;
       const mode = el.dataset.scrollScene;
       let p: number;
       if (mode === 'through') {
@@ -202,14 +205,16 @@ function initScrollScenes() {
         if (el.dataset.lit !== String(lit)) el.dataset.lit = String(lit);
       }
     });
-    scrubs.forEach((s) => {
-      if (!active.has(s.el)) return;
-      const r = s.el.getBoundingClientRect();
+    scrubs.forEach((s, idx) => {
+      const r = scrubRects[idx];
+      if (!r) return;
       const p = Math.min(1, Math.max(0, (h * 0.85 - r.top) / (r.height + h * 0.35)));
       const on = Math.round(p * s.words.length);
       if (on === s.on) return;
+      const prev = Math.max(0, s.on);
       s.on = on;
-      s.words.forEach((w, i) => w.classList.toggle('on', i < on));
+      // only touch the words whose state changed
+      for (let i = Math.min(prev, on); i < Math.max(prev, on); i++) s.words[i].classList.toggle('on', i < on);
     });
   };
   const onScroll = () => {
@@ -559,6 +564,57 @@ function initSpotlight() {
   );
 }
 
+/* ---------------- Skip rendering of off-screen sections ----------------
+ * content-visibility:auto lets the browser skip style, layout, paint and animation work for
+ * sections that are off screen. Each section's real height is measured once (after load and on
+ * width changes) and used as its placeholder size, so the page never jumps.
+ */
+function initContentVisibility() {
+  if (!CSS.supports('content-visibility', 'auto')) return;
+  const main = document.getElementById('main');
+  if (!main) return;
+  const blocks: HTMLElement[] = [];
+  const skip = /^(SCRIPT|STYLE|LINK|TEMPLATE|NOSCRIPT)$/;
+  [...main.children].forEach((el) => {
+    if (!(el instanceof HTMLElement) || skip.test(el.tagName) || el.hasAttribute('data-hero')) return;
+    const inner = [...el.children].filter((c): c is HTMLElement => c instanceof HTMLElement && c.tagName === 'SECTION');
+    if (el.tagName !== 'SECTION' && inner.length > 1) blocks.push(...inner);
+    else blocks.push(el);
+  });
+  document.querySelectorAll<HTMLElement>('body > section.cta, body > footer').forEach((el) => blocks.push(el));
+  if (!blocks.length) return;
+
+  const apply = () => {
+    blocks.forEach((el) => el.classList.remove('cv'));
+    // contain-intrinsic-size is the *content* height, so take padding off (all reads, then all writes)
+    const heights = blocks.map((el) => {
+      const cs = getComputedStyle(el);
+      return el.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    });
+    blocks.forEach((el, i) => {
+      if (heights[i] <= 0) return;
+      el.style.containIntrinsicSize = `auto ${Math.round(heights[i])}px`;
+      el.classList.add('cv');
+    });
+  };
+  const start = () => (document.fonts ? document.fonts.ready.then(apply) : apply());
+  if (document.readyState === 'complete') start();
+  else window.addEventListener('load', start, { once: true });
+
+  let w = window.innerWidth;
+  let t = 0;
+  window.addEventListener(
+    'resize',
+    () => {
+      if (window.innerWidth === w) return; // ignore mobile URL-bar height changes
+      w = window.innerWidth;
+      clearTimeout(t);
+      t = window.setTimeout(apply, 250);
+    },
+    { passive: true },
+  );
+}
+
 function boot() {
   initHeader();
   initMenu();
@@ -578,6 +634,7 @@ function boot() {
   initLightbox();
   initAutoVideos();
   initSpotlight();
+  initContentVisibility();
 }
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);

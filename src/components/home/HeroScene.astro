@@ -206,6 +206,9 @@ import { SITE } from '../../config/site';
     };
 
     const tick = (t: number) => {
+      // read the scroll position here (once per frame) rather than in the scroll event,
+      // where it would force a synchronous style/layout pass on every event
+      target = clamp((window.scrollY - top) / range);
       const dt = Math.min(64, last ? t - last : 16.7);
       last = t;
       // frame-rate independent easing: wheel notches & touch flicks glide instead of jumping
@@ -247,7 +250,7 @@ import { SITE } from '../../config/site';
     p = target; // no glide on first paint (e.g. reload mid-page)
     render();
 
-    window.addEventListener('scroll', readScroll, { passive: true });
+    const onScroll = () => kick();
     let rt = 0;
     window.addEventListener(
       'resize',
@@ -262,9 +265,16 @@ import { SITE } from '../../config/site';
       },
       { passive: true },
     );
+    // only listen to scroll while the hero is on screen
+    let listening = false;
     new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
       hero.classList.toggle('is-offscreen', !visible);
+      if (visible !== listening) {
+        if (visible) window.addEventListener('scroll', onScroll, { passive: true });
+        else window.removeEventListener('scroll', onScroll);
+        listening = visible;
+      }
       if (visible) readScroll();
     }).observe(hero);
 
@@ -310,8 +320,13 @@ import { SITE } from '../../config/site';
     align-items: center;
     contain: layout paint;
   }
-  .hero.is-moving :global(.trace-art__pulses path) {
+  /* sparks rest while the board moves, so every frame goes to the scene */
+  .hero.is-moving :global(.trace-art__sparks i) {
     animation-play-state: paused;
+  }
+  /* once scrolled past, skip rendering the whole 3D scene (its ~45 GPU layers cost every frame) */
+  .hero.is-offscreen .hero__sticky {
+    content-visibility: hidden;
   }
   .hero__bg {
     position: absolute;

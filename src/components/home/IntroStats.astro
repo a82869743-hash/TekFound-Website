@@ -153,6 +153,7 @@ const ticks = Array.from({ length: 21 }, (_, k) => {
             <p class="mod__num"><span data-odometer={`${burn.value}${burn.suffix}`}>{`${burn.value}${burn.suffix}`}</span></p>
             <div class="trace" aria-hidden="true">
               <div class="trace__plot">
+                <span class="trace__wipe">
                 <svg viewBox={`0 0 ${CW} ${CH}`} preserveAspectRatio="none">
                   <defs>
                     <linearGradient id="burn-area" x1="0" x2="0" y1="0" y2="1">
@@ -163,6 +164,7 @@ const ticks = Array.from({ length: 21 }, (_, k) => {
                   <path d={area} fill="url(#burn-area)" class="trace__area" />
                   <path d={line} class="trace__line" />
                 </svg>
+                </span>
                 <span class="trace__dot" style={`top:${endTop}%`} />
               </div>
               <span class="trace__axis"><span>0h</span><span>24h</span><span>48h</span><span>72h</span></span>
@@ -738,17 +740,32 @@ const ticks = Array.from({ length: 21 }, (_, k) => {
     background-image: linear-gradient(90deg, rgba(255, 255, 255, 0.06) 1px, transparent 1px);
     background-size: 33.333% 100%;
   }
+  /* the trace draws in left → right: the wipe box slides in while the svg counter-slides, so only the
+     window moves. Composited transforms rather than an animated clip-path (a repaint per frame). */
+  .trace__wipe {
+    position: absolute;
+    inset: -8px -8px -8px 0;
+    overflow: hidden;
+  }
   .trace__plot svg {
     position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
+    top: 8px;
+    left: 0;
+    width: calc(100% - 8px);
+    height: calc(100% - 16px);
     overflow: visible;
-    clip-path: inset(-8px 100% -8px 0);
-    transition: clip-path 1.8s cubic-bezier(0.45, 0, 0.2, 1) 0.6s;
   }
+  .trace__wipe,
+  .trace__plot svg {
+    transform: translate3d(-100%, 0, 0);
+    transition: transform 1.8s cubic-bezier(0.45, 0, 0.2, 1) 0.6s;
+  }
+  .trace__plot svg {
+    transform: translate3d(calc(100% + 8px), 0, 0);
+  }
+  .mod:global(.is-in) .trace__wipe,
   .mod:global(.is-in) .trace__plot svg {
-    clip-path: inset(-8px -8px -8px 0);
+    transform: none;
   }
   .trace__line {
     fill: none;

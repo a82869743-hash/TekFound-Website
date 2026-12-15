@@ -99,6 +99,12 @@ const isActive = (href: string) => (href === '/' ? path === '/' : path.startsWit
     z-index: 50;
     transition: transform 0.5s var(--ease-out);
   }
+  /* desktop: slide the utility bar away with a transform (no relayout) once scrolled */
+  @media (min-width: 1024px) {
+    :global(html.header-scrolled) .site-top {
+      transform: translate3d(0, -39px, 0);
+    }
+  }
   :global(html.header-hidden) .site-top {
     transform: translateY(-110%);
   }
@@ -108,7 +114,6 @@ const isActive = (href: string) => (href === '/' ? path === '/' : path.startsWit
   .utility {
     position: relative;
     z-index: 2;
-    transition: margin-top 0.45s var(--ease-out);
     border-bottom: 1px solid var(--line);
     background: var(--ink-950);
     font-size: var(--fs-xs);
@@ -158,22 +163,17 @@ const isActive = (href: string) => (href === '/' ? path === '/' : path.startsWit
     }
   }
 
-  :global(html.header-scrolled) .utility {
-    margin-top: -39px;
-  }
   .site-header {
     position: relative;
     height: var(--header-h);
     transition:
       background-color 0.4s,
-      border-color 0.4s,
-      backdrop-filter 0.4s;
+      border-color 0.4s;
     border-bottom: 1px solid transparent;
   }
   :global(html.header-scrolled) .site-header {
-    background: rgba(9, 9, 11, 0.72);
-    backdrop-filter: blur(18px) saturate(1.4);
-    -webkit-backdrop-filter: blur(18px) saturate(1.4);
+    /* solid tint, not backdrop-filter: a live blur under a fixed header re-renders every scroll frame */
+    background: rgba(9, 9, 11, 0.94);
     border-bottom-color: var(--line);
   }
     .site-header__inner {
