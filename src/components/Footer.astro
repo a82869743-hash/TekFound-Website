@@ -5,6 +5,12 @@ import { NAV, LEGAL_NAV, SITE, whatsappLink } from '../config/site';
 import { SERVICES } from '../data/services';
 
 const year = new Date().getFullYear();
+const missingSocial = SITE.social.filter((s) => !s.href).map((s) => s.label);
+if (missingSocial.length && import.meta.env.SSR) {
+  (globalThis as { __tfSocialWarned?: boolean }).__tfSocialWarned ||
+    console.warn(`\n⚠️  [Tekfound] No profile URL yet for: ${missingSocial.join(', ')} — add them to SITE.social in src/config/site.ts.\n`);
+  (globalThis as { __tfSocialWarned?: boolean }).__tfSocialWarned = true;
+}
 const a = SITE.address;
 
 const EXPERTISE = [
@@ -34,7 +40,28 @@ const EXPERTISE = [
         <dl class="footer__reg">
           <div><dt>GSTIN</dt><dd>{SITE.registrations.gstin}</dd></div>
           <div><dt>MSME (Udyam)</dt><dd>{SITE.registrations.udyam}</dd></div>
+          <div><dt>IEC</dt><dd>{SITE.registrations.iec}</dd></div>
         </dl>
+        <div class="footer__social">
+          <h2 class="footer__title">Follow us</h2>
+          <ul role="list">
+            {
+              SITE.social.map((s) => (
+                <li>
+                  {s.href ? (
+                    <a href={s.href} target="_blank" rel="noopener me" aria-label={`${SITE.name} on ${s.label}`} title={s.label}>
+                      <Icon name={s.icon} size={20} />
+                    </a>
+                  ) : (
+                    <span role="img" aria-label={`${s.label} (coming soon)`} title={`${s.label} — coming soon`}>
+                      <Icon name={s.icon} size={20} />
+                    </span>
+                  )}
+                </li>
+              ))
+            }
+          </ul>
+        </div>
       </div>
 
       <nav class="footer__col" aria-label="Quick links">
@@ -160,11 +187,46 @@ const EXPERTISE = [
   }
   .footer__reg dt {
     color: var(--fg-mute);
-    min-width: 11ch;
+    min-width: 14ch;
   }
   .footer__reg dd {
     margin: 0;
     color: var(--fg-dim);
+  }
+  .footer__social {
+    margin-top: 1.6rem;
+  }
+  .footer__social ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.55rem;
+    margin-top: 0.85rem;
+  }
+  .footer__social a,
+  .footer__social span {
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    border: 1px solid var(--line-2);
+    background: rgba(255, 255, 255, 0.03);
+    color: var(--fg-dim);
+    transition:
+      color 0.25s,
+      border-color 0.25s,
+      background-color 0.25s,
+      transform 0.25s var(--ease-out);
+  }
+  .footer__social a:hover,
+  .footer__social a:focus-visible {
+    color: var(--accent-ink);
+    border-color: var(--gold-400);
+    background: var(--gold-400);
+    transform: translateY(-2px);
+  }
+  .footer__social span {
+    cursor: default;
   }
   .footer__title {
     font-family: var(--font-mono);

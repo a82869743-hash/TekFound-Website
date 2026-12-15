@@ -56,6 +56,7 @@ export const SITE = {
   registrations: {
     gstin: '24BXHPR8539Q2ZF',
     udyam: 'UDYAM-GJ-24-0234621',
+    iec: 'BXHPR8539Q',
   },
 
   maps: {
@@ -81,7 +82,17 @@ export const SITE = {
   /** Areas mentioned in local SEO copy and structured data. */
   serviceAreas: ['Vadodara', 'Ahmedabad', 'Surat', 'Rajkot', 'Bharuch', 'Ankleshwar', 'Halol', 'Gujarat', 'India'],
 
-  social: [] as { label: string; href: string }[],
+  /**
+   * "Follow us" links, shown as logos in the footer. Paste each profile URL into `href`;
+   * a logo with an empty href shows but isn't clickable (and is left out of structured data).
+   */
+  social: [
+    { label: 'LinkedIn', icon: 'linkedin', href: '' },
+    { label: 'YouTube', icon: 'youtube', href: '' },
+    { label: 'Instagram', icon: 'instagram', href: '' },
+    { label: 'X (Twitter)', icon: 'x', href: '' },
+    { label: 'Facebook', icon: 'facebook', href: '' },
+  ] as { label: string; icon: string; href: string }[],
 } as const;
 
 export const whatsappLink = (message: string = SITE.whatsapp.message) =>

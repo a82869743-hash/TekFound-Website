@@ -61,6 +61,7 @@ export function organizationSchema() {
     areaServed: SITE.serviceAreas.map((name) => ({ '@type': 'Place', name })),
     founder: { '@id': FOUNDER_ID },
     taxID: SITE.registrations.gstin,
+    ...(SITE.social.some((s) => s.href) && { sameAs: SITE.social.filter((s) => s.href).map((s) => s.href) }),
     knowsAbout: [
       'Hardware design',
       'Multi-layer PCB design',

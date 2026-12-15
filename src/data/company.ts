@@ -55,8 +55,8 @@ export const FOUNDER = {
   cardRole: 'Founder & Hardware Engineer',
   experience: '12+',
   /**
-   * Founder portrait. Add the photo at src/assets/images/team/jagdish-ramchandani.jpg
-   * and it is picked up automatically (see components/FounderPortrait.astro).
+   * Founder portrait: src/assets/images/team/jagdish-ramchandani.webp (any of jpg/png/webp
+   * with that name is picked up automatically (see components/FounderPortrait.astro).
    */
   bio: [
     'With over 12 years of hands-on experience across electronics hardware design, production operations, and industrial troubleshooting, the founder leads technical architecture, PCB engineering, and quality validation at Tekfound System.',

@@ -96,8 +96,8 @@ npm run dev            # then submit the form at http://localhost:4321/contact/
 
 1. **Testimonials:** `src/data/testimonials.ts` contains **sample** quotes, so the build prints a warning.
    Replace them with real, approved client quotes and set `sample: false`.
-2. **Founder photo:** save it as `src/assets/images/team/jagdish-ramchandani.jpg` (`.png` or `.webp` also work), about
-   4:5 portrait. It automatically replaces the "JR" monogram placeholder everywhere.
+2. **Social profiles:** the footer shows LinkedIn, YouTube, Instagram, X and Facebook logos. Paste each profile URL into
+   `SITE.social` in `src/config/site.ts`; until then a logo is shown but not clickable (the build prints a reminder).
 3. **Videos:** `public/videos/*.mp4` were generated from the supplied lab photos. Replace them with real lab footage
    (H.264 MP4, around 1080p, under 5 MB), keeping the same file names, and update the `-poster.jpg` frames.
 4. **Brochure:** after any content change, regenerate the PDF locally and commit it:
