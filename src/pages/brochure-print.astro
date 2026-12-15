@@ -54,7 +54,7 @@ const pages = 7;
       <div class="cover__board"><Image src={board} alt="" width={720} format="png" /></div>
       <div class="cover__copy">
         <p class="mono gold">HARDWARE DESIGN · PCB ENGINEERING · INDUSTRIAL REPAIR</p>
-        <h1>Our vision is to fulfill <em>our customers’ vision.</em></h1>
+        <h1>Our vision is to fulfill<br /><em>our customers’ vision.</em></h1>
         <p class="lead">{SITE.description}</p>
       </div>
       <footer class="cover__foot">
@@ -446,28 +446,41 @@ const pages = 7;
     width: 26mm;
     height: 18mm;
   }
+  /* the board sits in the flow, centred between the top bar and the copy, fully on the page */
   .cover__board {
-    position: absolute;
-    right: -16mm;
-    top: 32mm;
-    width: 116mm;
-    transform: rotate(-12deg);
-    filter: drop-shadow(0 18mm 20mm rgba(0, 0, 0, 0.7));
+    position: relative;
+    z-index: 1;
+    flex: 1 1 auto;
+    min-height: 0;
+    display: grid;
+    place-items: center;
+    padding: 4mm 0 2mm;
   }
   .cover__board img {
-    width: 100%;
-    height: auto;
+    display: block;
+    width: auto;
+    height: 100%;
+    max-height: 128mm;
+    max-width: 120mm;
+    object-fit: contain;
+    transform: rotate(-6deg);
+    filter: drop-shadow(0 12mm 14mm rgba(0, 0, 0, 0.7));
   }
   .cover__copy {
     position: relative;
-    max-width: 125mm;
-    margin-top: auto;
-    margin-bottom: 10mm;
+    z-index: 2;
+    flex: none;
+    margin-bottom: 4mm;
   }
   .cover__copy h1 {
-    font-size: 40pt;
+    font-size: 32pt;
+    line-height: 1.08;
     font-weight: 700;
-    margin: 5mm 0 6mm;
+    margin: 4mm 0 5mm;
+  }
+  .cover__copy .lead {
+    max-width: none;
+    text-wrap: pretty;
   }
   .cover__copy h1 em {
     color: #e8b63e;
