@@ -77,14 +77,14 @@ const vias = Array.from({ length: Math.round(count * 1.4) }, () => [
 /*
  * Signal pulses run on the GPU: each is a small glowing streak whose movement along its trace
  * is written as transform keyframes (one stop per corner, positioned by distance so the speed
- * is constant). Container units map the artwork's viewBox onto the cover-sized spark layer, so
- * the main thread never repaints the traces. (The old SVG dash animation repainted the whole
- * artwork every frame.)
+ * is constant), in plain pixels of the artwork's own coordinate space. The spark layer is the
+ * artwork's size and is scaled to cover the box like the SVG's "slice" (the scale is set by the
+ * script below), so the main thread never repaints the traces. (The old SVG dash animation
+ * repainted the whole artwork every frame.)
  */
 const ns = `ta${seed}-${width}x${height}`;
 const fmt = (n: number) => +n.toFixed(3);
-const at = ([x, y]: [number, number], deg: number) =>
-  `transform:translate(${fmt((x / width) * 100)}cqw,${fmt((y / height) * 100)}cqh) rotate(${fmt(deg)}deg)`;
+const at = ([x, y]: [number, number], deg: number) => `transform:translate(${fmt(x)}px,${fmt(y)}px) rotate(${fmt(deg)}deg)`;
 const fade = (f: number) => (f < 0.05 ? (0.95 * f) / 0.05 : f > 0.9 ? (0.95 * (1 - f)) / 0.1 : 0.95);
 const sparkCss = pulses
   ? traces
@@ -124,7 +124,7 @@ const sparkCss = pulses
 const sparkStyle = ['<', 'style>', sparkCss, '</', 'style>'].join('');
 ---
 
-<div class:list={['trace-art', className]} style={`--o:${opacity};--ar:${fmt(width / height)}`} aria-hidden="true">
+<div class:list={['trace-art', className]} style={`--o:${opacity}`} data-w={width} data-h={height} aria-hidden="true">
   <svg class="trace-art__svg" viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="xMidYMid slice" focusable="false">
     <g class="trace-art__base">
       {traces.map((t) => <path d={t.d} />)}
@@ -136,7 +136,7 @@ const sparkStyle = ['<', 'style>', sparkCss, '</', 'style>'].join('');
   </svg>
   {
     pulses && (
-      <div class="trace-art__sparks">
+      <div class="trace-art__sparks" style={`width:${width}px;height:${height}px;margin:${-height / 2}px 0 0 ${-width / 2}px`}>
         <Fragment set:html={sparkStyle} />
         {traces.map((t, i) => (
           <i style={`animation-name:${ns}-${i};animation-duration:${t.dur.toFixed(2)}s;animation-delay:${t.delay.toFixed(2)}s`} />
@@ -147,15 +147,26 @@ const sparkStyle = ['<', 'style>', sparkCss, '</', 'style>'].join('');
 </div>
 
 <script>
-  // Pause the signal pulses whenever the artwork is off-screen.
+  // Scale each spark layer to cover its box (like the SVG's "slice"), and pause the pulses
+  // whenever the artwork is off-screen. Without these APIs the sparks simply stay hidden.
   const arts = document.querySelectorAll<HTMLElement>('.trace-art');
-  if (arts.length && 'IntersectionObserver' in window) {
+  if (arts.length && 'IntersectionObserver' in window && 'ResizeObserver' in window) {
+    const fit = (a: HTMLElement, w: number, h: number) => {
+      const s = Math.max(w / Number(a.dataset.w || 1), h / Number(a.dataset.h || 1));
+      if (!(s > 0)) return;
+      a.style.setProperty('--s', s.toFixed(4));
+      a.classList.add('is-sized');
+    };
+    const ro = new ResizeObserver((entries) =>
+      entries.forEach((e) => fit(e.target as HTMLElement, e.contentRect.width, e.contentRect.height)),
+    );
     const io = new IntersectionObserver((entries) =>
       entries.forEach((e) => e.target.classList.toggle('is-paused', !e.isIntersecting)),
     );
     arts.forEach((a) => {
       a.classList.add('is-paused');
       io.observe(a);
+      ro.observe(a);
     });
   }
 </script>
@@ -167,8 +178,6 @@ const sparkStyle = ['<', 'style>', sparkCss, '</', 'style>'].join('');
     overflow: hidden;
     pointer-events: none;
     opacity: var(--o, 1);
-    /* size container: lets the spark layer cover the box exactly like the SVG's "slice" */
-    container-type: size;
   }
   .trace-art__svg {
     position: absolute;
@@ -195,15 +204,12 @@ const sparkStyle = ['<', 'style>', sparkCss, '</', 'style>'].join('');
     stroke-width: 1.5;
   }
 
-  /* cover-sized layer in the artwork's own aspect ratio, centred like preserveAspectRatio slice */
+  /* the artwork's own size (set inline), centred and scaled to cover like preserveAspectRatio slice */
   .trace-art__sparks {
     position: absolute;
     left: 50%;
     top: 50%;
-    width: max(100cqw, 100cqh * var(--ar));
-    height: max(100cqh, 100cqw / var(--ar));
-    translate: -50% -50%;
-    container-type: size;
+    transform: scale(var(--s, 1));
   }
   /* a streak whose bright head sits on the origin; the tail trails behind along the trace */
   .trace-art__sparks i {
@@ -221,7 +227,8 @@ const sparkStyle = ['<', 'style>', sparkCss, '</', 'style>'].join('');
     animation-timing-function: linear;
     animation-iteration-count: infinite;
   }
-  /* off-screen: drop the sparks entirely so they hold no GPU layers */
+  /* off-screen (or not yet sized): drop the sparks entirely so they hold no GPU layers */
+  .trace-art:not(.is-sized) .trace-art__sparks,
   .trace-art.is-paused .trace-art__sparks {
     display: none;
   }

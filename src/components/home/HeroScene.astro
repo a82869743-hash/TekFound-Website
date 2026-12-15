@@ -326,7 +326,11 @@ import { SITE } from '../../config/site';
   }
   /* once scrolled past, skip rendering the whole 3D scene (its ~45 GPU layers cost every frame) */
   .hero.is-offscreen .hero__sticky {
-    content-visibility: hidden;
+    /* off-screen: draw nothing and stop the scroll cue (sparks pause themselves) */
+    visibility: hidden;
+  }
+  .hero.is-offscreen .hero__cue-line {
+    animation-play-state: paused;
   }
   .hero__bg {
     position: absolute;
