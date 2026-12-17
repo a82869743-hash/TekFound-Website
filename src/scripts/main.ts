@@ -583,7 +583,7 @@ function initContentVisibility() {
   });
   document.querySelectorAll<HTMLElement>('body > section.cta, body > footer').forEach((el) => blocks.push(el));
   // only plain content blocks: anything with animated artwork, media or scroll-measured scenes renders normally
-  const busy = '.trace-art, video, iframe, canvas, [data-scroll-scene], [data-scrub-text], [data-hero]';
+  const busy = '.trace-art, video, iframe, canvas, [data-scroll-scene], [data-scrub-text], [data-hero], [data-tcar]';
   for (let i = blocks.length - 1; i >= 0; i--) if (blocks[i].matches(busy) || blocks[i].querySelector(busy)) blocks.splice(i, 1);
   if (!blocks.length) return;
 

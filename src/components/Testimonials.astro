@@ -1,10 +1,9 @@
 ---
 /**
- * Client voices — a dark card deck on the paper section. The front card's quote
- * writes itself in phrase by phrase; the rest of the deck fans out behind it. A client
- * index on the left doubles as navigation and shows the autoplay timer.
- * Autoplay pauses on hover / focus / off-screen and is off for reduced motion.
- * Swipe, arrow keys, the arrows and the index all drive the same state.
+ * Client voices — an auto-moving card carousel. Cards glide one step at a time in an endless
+ * loop (the list is rendered three times and the track quietly re-centres after each step).
+ * Autoplay pauses on hover, keyboard focus, when off-screen or the tab is hidden, and with the
+ * pause button; it is off for reduced motion. Arrows, swipe/drag and arrow keys all work.
  */
 import Icon from './Icon.astro';
 import { TESTIMONIALS } from '../data/testimonials';
@@ -13,735 +12,595 @@ if (TESTIMONIALS.some((t) => t.sample)) {
   console.warn('\n⚠️  [Tekfound] Sample testimonials are still in src/data/testimonials.ts — replace them with real, approved client quotes before launch.\n');
 }
 
-const total = String(TESTIMONIALS.length).padStart(2, '0');
-const items = TESTIMONIALS.map((t, i) => {
+const items = TESTIMONIALS.map((t) => {
   const who = t.sample ? t.role : t.name;
   const sub = t.sample ? t.company : `${t.role}, ${t.company}`;
   const initials = who
-    .split(' ')
+    .split(/\s+/)
     .map((w) => w[0])
     .slice(0, 2)
-    .join('');
-  return { ...t, who, sub, initials, no: String(i + 1).padStart(2, '0'), phrases: toPhrases(t.quote) };
+    .join('')
+    .toUpperCase();
+  return { ...t, who, sub, initials };
 });
-// the quote writes in phrase by phrase (3 words each): a third of the animated elements a word-by-word reveal needs
-function toPhrases(quote: string) {
-  const words = `\u201c${quote.trim()}\u201d`.split(/\s+/);
-  const out: string[] = [];
-  for (let k = 0; k < words.length; k += 3) out.push(words.slice(k, k + 3).join(' '));
-  return out;
-}
+const n = items.length;
+// clones before and after the real set give the loop room to move in both directions
+const loop = [...items, ...items, ...items];
 ---
 
-<section class="testi theme-paper section" aria-labelledby="testi-title">
+<section class="testi section" aria-labelledby="testi-title">
   <div class="container">
-    <div class="testi__grid" data-testi data-interval="7000" aria-roledescription="carousel" aria-label="Client testimonials">
-      <div class="testi__side">
-        <p class="eyebrow" data-reveal><span class="ref">U8</span> Client voices</p>
-        <h2 id="testi-title" class="h2" data-split>Trusted where <em class="accent">downtime costs.</em></h2>
-        <p class="muted testi__lead" data-reveal>
-          Plant maintenance teams, OEMs and product founders rely on us for accuracy, transparency and engineering accountability.
-        </p>
+    <header class="testi__head">
+      <p class="eyebrow" data-reveal><span class="ref">U8</span> Client voices</p>
+      <h2 id="testi-title" class="h2" data-split>Trusted where <em class="accent">downtime costs.</em></h2>
+      <p class="lead muted testi__lead" data-reveal>
+        Plant maintenance teams, OEMs and product founders rely on us for accuracy, transparency and engineering accountability.
+      </p>
+    </header>
+  </div>
 
-        <ol role="list" class="testi__index" data-reveal>
-          {
-            items.map((t, i) => (
-              <li>
-                <button type="button" class="testi__who" data-testi-go={i} aria-current={i === 0 ? 'true' : 'false'} aria-label={`Show testimonial ${i + 1}: ${t.who}`}>
-                  <span class="testi__who-no">{t.no}</span>
-                  <span class="testi__who-txt">
-                    <strong>{t.who}</strong>
-                    <span>{t.service}</span>
-                  </span>
-                  <Icon name="arrow" size={16} />
-                  <span class="testi__who-bar" aria-hidden="true">
-                    <i />
-                  </span>
-                </button>
-              </li>
-            ))
-          }
-        </ol>
-      </div>
-
-      <div class="testi__stage">
-        <div class="testi__deck" data-testi-deck>
-          {
-            items.map((t, i) => (
-              <figure class="tcard" data-testi-card data-pos={i} aria-hidden={i === 0 ? 'false' : 'true'} aria-roledescription="slide" aria-label={`${i + 1} of ${items.length}`}>
+  <div class="tcar" data-tcar data-count={n} data-interval="4200" aria-roledescription="carousel" aria-label="Client testimonials" data-reveal>
+    <div class="tcar__viewport">
+      <ul role="list" class="tcar__track" data-tcar-track>
+        {
+          loop.map((t, k) => {
+            const real = k >= n && k < 2 * n;
+            return (
+              <li
+                class="tcard"
+                data-k={k}
+                aria-hidden={real ? undefined : 'true'}
+                inert={real ? undefined : true}
+                aria-roledescription={real ? 'slide' : undefined}
+                aria-label={real ? `${(k % n) + 1} of ${n}` : undefined}
+              >
                 <span class="tcard__mark" aria-hidden="true">
                   “
                 </span>
                 <div class="tcard__top">
-                  <span class="tcard__svc">
-                    <span class="tcard__led" aria-hidden="true" />
-                    {t.service}
+                  <span class="tcard__stars" role="img" aria-label="5 out of 5">
+                    {Array.from({ length: 5 }, () => (
+                      <svg viewBox="0 0 20 20" aria-hidden="true">
+                        <path d="M10 1.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8L10 14.9l-5.2 2.7 1-5.8L1.6 7.7l5.8-.8L10 1.6Z" />
+                      </svg>
+                    ))}
                   </span>
-                  <span class="tcard__no">
-                    {t.no} <span>/ {total}</span>
-                  </span>
+                  <span class="tcard__svc mono">{t.service}</span>
                 </div>
                 <blockquote class="tcard__quote">
-                  <p>
-                    {t.phrases.map((w, k) => (
-                      <>
-                        <span class="tw" style={`--w:${Math.min(k, 24)}`}>
-                          {w}
-                        </span>{' '}
-                      </>
-                    ))}
-                  </p>
+                  <p>“{t.quote}”</p>
                 </blockquote>
-                <figcaption class="tcard__by">
+                <footer class="tcard__by">
                   <span class="tcard__av" aria-hidden="true">
                     {t.initials}
                   </span>
                   <span class="tcard__meta">
                     <strong>{t.who}</strong>
                     <span>{t.sub}</span>
-                    {t.sample && <span class="tcard__sample">Sample quote</span>}
                   </span>
-                </figcaption>
-              </figure>
-            ))
-          }
-        </div>
-
-        <div class="testi__controls">
-          <button type="button" class="testi__btn" data-testi-prev aria-label="Previous testimonial">
-            <Icon name="arrow-left" />
-          </button>
-          <p class="testi__count" aria-hidden="true">
-            <b data-testi-cur>01</b> / {total}
-          </p>
-          <span class="testi__progress" aria-hidden="true"><i data-testi-progress></i></span>
-          <button type="button" class="testi__btn" data-testi-next aria-label="Next testimonial">
-            <Icon name="arrow" />
-          </button>
-        </div>
-        <p class="visually-hidden" aria-live="polite" data-testi-live></p>
-      </div>
+                </footer>
+                <p class:list={['tcard__badge', 'mono', t.sample && 'is-sample']}>
+                  <Icon name={t.sample ? 'doc' : 'check'} size={15} />
+                  {t.sample ? 'Sample quote' : 'Verified client'}
+                </p>
+              </li>
+            );
+          })
+        }
+      </ul>
     </div>
+
+    <div class="container tcar__controls">
+      <button type="button" class="tcar__btn" data-tcar-prev aria-label="Previous testimonial">
+        <Icon name="arrow-left" size={18} />
+      </button>
+      <div class="tcar__status">
+        <span class="tcar__count mono" aria-hidden="true"><b data-tcar-cur>01</b> / {String(n).padStart(2, '0')}</span>
+        <span class="tcar__bar" aria-hidden="true"><i data-tcar-bar></i></span>
+        <button type="button" class="tcar__play" data-tcar-toggle aria-pressed="false" aria-label="Pause auto-scrolling">
+          <svg class="i-pause" viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="3" width="2.6" height="10" rx="1" /><rect x="9.4" y="3" width="2.6" height="10" rx="1" /></svg>
+          <svg class="i-play" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.2v9.6c0 .6.6 1 1.1.7l7.4-4.8c.5-.3.5-1 0-1.3L6.1 2.6C5.6 2.2 5 2.6 5 3.2Z" /></svg>
+        </button>
+      </div>
+      <button type="button" class="tcar__btn" data-tcar-next aria-label="Next testimonial">
+        <Icon name="arrow" size={18} />
+      </button>
+    </div>
+    <p class="visually-hidden" aria-live="polite" data-tcar-live></p>
   </div>
 </section>
 
 <script>
-  const root = document.querySelector<HTMLElement>('[data-testi]');
-  if (root) initDeck(root);
-
-  function initDeck(root: HTMLElement) {
-    const cards = Array.from(root.querySelectorAll<HTMLElement>('[data-testi-card]'));
-    const gos = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-testi-go]'));
-    const deck = root.querySelector<HTMLElement>('[data-testi-deck]')!;
-    const cur = root.querySelector<HTMLElement>('[data-testi-cur]')!;
-    const live = root.querySelector<HTMLElement>('[data-testi-live]')!;
-    const n = cards.length;
-    if (n < 2) return;
+  const root = document.querySelector<HTMLElement>('[data-tcar]');
+  const track = root?.querySelector<HTMLElement>('[data-tcar-track]');
+  if (root && track) {
+    const n = Number(root.dataset.count || 0);
+    const interval = Number(root.dataset.interval || 4200);
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const interval = Number(root.dataset.interval || 7000);
-    root.style.setProperty('--interval', `${interval}ms`);
-    root.classList.add('is-enhanced');
+    const cards = Array.from(track.children) as HTMLElement[];
+    const cur = root.querySelector<HTMLElement>('[data-tcar-cur]');
+    const bar = root.querySelector<HTMLElement>('[data-tcar-bar]');
+    const live = root.querySelector<HTMLElement>('[data-tcar-live]');
+    const toggle = root.querySelector<HTMLButtonElement>('[data-tcar-toggle]');
 
-    let active = 0;
+    let index = n; // first real card
+    let step = 0;
+    let offset = 0; // centring offset of the track
+    const measure = () => {
+      const a = cards[0].getBoundingClientRect();
+      const b = cards[1].getBoundingClientRect();
+      step = b.left - a.left;
+      // align the first visible card with the page container's left edge
+      const container = root.querySelector<HTMLElement>('.tcar__controls');
+      const vp = root.querySelector<HTMLElement>('.tcar__viewport')!.getBoundingClientRect();
+      const c = container ? container.getBoundingClientRect() : vp;
+      const pad = parseFloat(getComputedStyle(container || root).paddingLeft) || 0;
+      offset = c.left + pad - vp.left;
+    };
+    const place = (animate: boolean, extra = 0) => {
+      track.style.transition = animate ? '' : 'none';
+      track.style.transform = `translate3d(${(offset - index * step + extra).toFixed(1)}px,0,0)`;
+      if (!animate && !extra) void track.offsetWidth;
+      const real = ((index % n) + n) % n;
+      if (cur) cur.textContent = String(real + 1).padStart(2, '0');
+    };
+    // after a step lands in a clone set, jump back to the same card in the middle set
+    track.addEventListener('transitionend', (e) => {
+      if (e.target !== track || e.propertyName !== 'transform') return;
+      if (index >= 2 * n || index < n) {
+        index = n + (((index - n) % n) + n) % n;
+        place(false);
+      }
+    });
+
+    const go = (dir: number, announce = false) => {
+      if (index >= 2 * n + n - 1 || index <= 0) {
+        index = n + (((index - n) % n) + n) % n;
+        place(false);
+      }
+      index += dir;
+      place(true);
+      if (announce && live) live.textContent = `Testimonial ${(((index % n) + n) % n) + 1} of ${n}`;
+      restart();
+    };
+
+    // ---- autoplay with a progress bar that keeps its place across pauses ----
     let timer = 0;
+    let started = 0;
+    let remaining = interval;
     let hovered = false;
     let focused = false;
     let onScreen = false;
-
-    const paint = (dir: 1 | -1 | 0, announce: boolean) => {
-      cards.forEach((card, i) => {
-        const pos = (i - active + n) % n;
-        card.classList.remove('is-leaving', 'is-entering');
-        card.dataset.pos = String(pos);
-        card.setAttribute('aria-hidden', String(pos !== 0));
-        card.inert = pos !== 0;
-      });
-      const prevFront = cards[(active - dir + n) % n];
-      if (dir === 1) {
-        void prevFront.offsetWidth;
-        prevFront.classList.add('is-leaving');
-      } else if (dir === -1) {
-        const front = cards[active];
-        void front.offsetWidth;
-        front.classList.add('is-entering');
-      }
-      gos.forEach((g, i) => g.setAttribute('aria-current', String(i === active)));
-      cur.textContent = String(active + 1).padStart(2, '0');
-      if (announce) live.textContent = `Testimonial ${active + 1} of ${n}`;
-      restartTimer();
+    let userPaused = false;
+    let dragging = false;
+    const running = () => !reduce && !userPaused && onScreen && !hovered && !focused && !dragging && !document.hidden;
+    const runBar = (ms: number, from: number) => {
+      if (!bar) return;
+      bar.style.transition = 'none';
+      bar.style.transform = `scaleX(${from})`;
+      void bar.offsetWidth;
+      bar.style.transition = `transform ${ms}ms linear`;
+      bar.style.transform = 'scaleX(1)';
     };
-
-    const go = (i: number, announce = true) => {
-      const next = (i + n) % n;
-      if (next === active) return;
-      const dir: 1 | -1 = next === (active + 1) % n ? 1 : next === (active - 1 + n) % n ? -1 : next > active ? 1 : -1;
-      active = next;
-      paint(dir, announce);
+    const freezeBar = () => {
+      if (!bar) return;
+      const s = new DOMMatrix(getComputedStyle(bar).transform).a;
+      bar.style.transition = 'none';
+      bar.style.transform = `scaleX(${s})`;
     };
-
-    const running = () => !reduce && onScreen && !hovered && !focused && !document.hidden;
-    // autoplay keeps its remaining time across pauses, in step with the CSS progress bars
-    let remaining = interval;
-    let startedAt = 0;
     const arm = () => {
-      window.clearTimeout(timer);
-      startedAt = performance.now();
-      root.classList.add('is-ticking');
-      timer = window.setTimeout(() => go(active + 1, false), remaining);
+      clearTimeout(timer);
+      started = performance.now();
+      runBar(remaining, 1 - remaining / interval);
+      timer = window.setTimeout(() => {
+        remaining = interval;
+        go(1);
+      }, remaining);
     };
-    function restartTimer() {
-      window.clearTimeout(timer);
+    function restart() {
+      clearTimeout(timer);
       timer = 0;
       remaining = interval;
-      root.classList.remove('is-ticking');
-      void root.offsetWidth; // restart the progress animations
       if (running()) arm();
+      else if (bar) {
+        bar.style.transition = 'none';
+        bar.style.transform = 'scaleX(0)';
+      }
     }
-    const syncPause = () => {
-      const run = running();
-      root.classList.toggle('is-paused', !run);
-      if (!run) {
-        if (timer) {
-          window.clearTimeout(timer);
-          timer = 0;
-          remaining = Math.max(400, remaining - (performance.now() - startedAt));
-        }
-      } else if (!timer) arm();
+    const sync = () => {
+      root.classList.toggle('is-paused', !running());
+      if (running()) {
+        if (!timer) arm();
+      } else if (timer) {
+        clearTimeout(timer);
+        timer = 0;
+        remaining = Math.max(300, remaining - (performance.now() - started));
+        freezeBar();
+      }
     };
 
-    root.querySelector('[data-testi-prev]')?.addEventListener('click', () => go(active - 1));
-    root.querySelector('[data-testi-next]')?.addEventListener('click', () => go(active + 1));
-    gos.forEach((g, i) => g.addEventListener('click', () => go(i)));
+    root.querySelector('[data-tcar-prev]')?.addEventListener('click', () => go(-1, true));
+    root.querySelector('[data-tcar-next]')?.addEventListener('click', () => go(1, true));
+    toggle?.addEventListener('click', () => {
+      userPaused = !userPaused;
+      toggle.setAttribute('aria-pressed', String(userPaused));
+      toggle.setAttribute('aria-label', userPaused ? 'Resume auto-scrolling' : 'Pause auto-scrolling');
+      root.classList.toggle('is-user-paused', userPaused);
+      sync();
+    });
     root.addEventListener('keydown', (e) => {
-      if ((e.target as HTMLElement).closest('input, textarea')) return;
-      if (e.key === 'ArrowRight') go(active + 1);
-      if (e.key === 'ArrowLeft') go(active - 1);
+      if (e.key === 'ArrowRight') go(1, true);
+      if (e.key === 'ArrowLeft') go(-1, true);
     });
-
-    // swipe on the deck
-    let sx = 0;
-    let sy = 0;
-    deck.addEventListener('pointerdown', (e) => {
-      sx = e.clientX;
-      sy = e.clientY;
+    const vpEl = root.querySelector<HTMLElement>('.tcar__viewport')!;
+    vpEl.addEventListener('pointerenter', (e) => {
+      if (e.pointerType === 'mouse') {
+        hovered = true;
+        sync();
+      }
     });
-    deck.addEventListener('pointerup', (e) => {
-      const dx = e.clientX - sx;
-      if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(e.clientY - sy)) go(active + (dx < 0 ? 1 : -1));
-    });
-
-    root.addEventListener('pointerenter', () => {
-      hovered = true;
-      syncPause();
-    });
-    root.addEventListener('pointerleave', () => {
+    vpEl.addEventListener('pointerleave', () => {
       hovered = false;
-      syncPause();
+      sync();
     });
     root.addEventListener('focusin', () => {
       focused = true;
-      syncPause();
+      sync();
     });
     root.addEventListener('focusout', (e) => {
       if (!root.contains(e.relatedTarget as Node)) {
         focused = false;
-        syncPause();
+        sync();
       }
     });
-    document.addEventListener('visibilitychange', syncPause);
-    // watch the deck itself: the whole block can be taller than a phone screen
-    new IntersectionObserver(
-      ([e]) => {
-        onScreen = e.isIntersecting;
-        syncPause();
-      },
-      { threshold: 0.45 },
-    ).observe(deck);
+    document.addEventListener('visibilitychange', sync);
 
-    paint(0, false);
+    // ---- drag / swipe ----
+    let sx = 0;
+    let sy = 0;
+    let dx = 0;
+    let axis: 'x' | 'y' | '' = '';
+    vpEl.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      sx = e.clientX;
+      sy = e.clientY;
+      dx = 0;
+      axis = '';
+      dragging = true;
+      sync();
+    });
+    vpEl.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      const mx = e.clientX - sx;
+      const my = e.clientY - sy;
+      if (!axis && Math.abs(mx) + Math.abs(my) > 8) {
+        axis = Math.abs(mx) > Math.abs(my) ? 'x' : 'y';
+        if (axis === 'x') vpEl.setPointerCapture(e.pointerId);
+      }
+      if (axis !== 'x') return;
+      dx = mx;
+      place(false, dx);
+    });
+    const end = () => {
+      if (!dragging) return;
+      dragging = false;
+      if (axis === 'x' && Math.abs(dx) > Math.min(90, step * 0.18)) go(dx < 0 ? 1 : -1, true);
+      else if (axis === 'x') place(true);
+      sync();
+    };
+    vpEl.addEventListener('pointerup', end);
+    vpEl.addEventListener('pointercancel', end);
+    vpEl.addEventListener('lostpointercapture', end);
+    // a drag shouldn't also count as a click on whatever is under the pointer
+    vpEl.addEventListener('click', (e) => Math.abs(dx) > 6 && e.preventDefault(), true);
+
+    // ---- layout ----
+    const relayout = () => {
+      measure();
+      place(false);
+    };
+    relayout();
+    window.addEventListener('resize', relayout, { passive: true });
+    document.fonts?.ready.then(relayout);
+    root.classList.add('is-ready');
+
+    new IntersectionObserver(
+      ([entry]) => {
+        onScreen = entry.isIntersecting;
+        sync();
+      },
+      { threshold: 0.25 },
+    ).observe(root);
   }
 </script>
 
 <style>
   .testi {
-    overflow-x: clip;
-  }
-  .testi__grid {
-    display: grid;
-    gap: clamp(2.5rem, 2rem + 2vw, 3.5rem);
-    align-items: center;
-  }
-  @media (min-width: 1000px) {
-    .testi__grid {
-      grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
-      gap: clamp(3rem, 5vw, 5.5rem);
-    }
-  }
-  .testi__side {
-    display: grid;
-    gap: 1.4rem;
-    justify-items: start;
-  }
-  .testi__lead {
-    max-width: 44ch;
-  }
-
-  /* ---------- client index ---------- */
-  .testi__index {
-    display: grid;
-    width: 100%;
-    margin-top: 0.75rem;
+    overflow: hidden;
+    background:
+      radial-gradient(ellipse 60% 50% at 50% 0%, rgba(232, 182, 62, 0.08), transparent 70%),
+      var(--ink-950);
     border-top: 1px solid var(--line);
   }
-  .testi__who {
-    position: relative;
+  .testi__head {
     display: grid;
-    grid-template-columns: 2.4rem 1fr auto;
-    align-items: center;
-    gap: 0.75rem;
-    width: 100%;
-    padding: 1rem 0.25rem 1.05rem;
-    border-bottom: 1px solid var(--line);
-    text-align: left;
-    color: var(--fg-mute);
-    transition: color 0.35s;
+    justify-items: center;
+    gap: 1.1rem;
+    text-align: center;
+    margin-bottom: clamp(2.5rem, 1.8rem + 3vw, 4rem);
   }
-  .testi__who-no {
-    font-family: var(--font-mono);
-    font-size: var(--fs-micro);
-    letter-spacing: 0.1em;
-  }
-  .testi__who-txt {
-    display: grid;
-    gap: 2px;
-  }
-  .testi__who-txt strong {
-    font-family: var(--font-display);
-    font-stretch: 110%;
-    font-weight: 600;
-    font-size: 1.05rem;
-    letter-spacing: -0.01em;
-    color: inherit;
-    transition: transform 0.45s var(--ease-out);
-  }
-  .testi__who-txt span {
-    font-size: var(--fs-xs);
-    font-family: var(--font-mono);
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    opacity: 0.8;
-  }
-  .testi__who > :global(svg) {
-    opacity: 0;
-    transform: translateX(-8px);
-    transition:
-      opacity 0.35s,
-      transform 0.45s var(--ease-out);
-    color: var(--accent);
-  }
-  .testi__who:hover,
-  .testi__who[aria-current='true'] {
-    color: var(--fg);
-  }
-  .testi__who[aria-current='true'] .testi__who-no {
-    color: var(--accent);
-  }
-  .testi__who:hover .testi__who-txt strong,
-  .testi__who[aria-current='true'] .testi__who-txt strong {
-    transform: translateX(4px);
-  }
-  .testi__who:hover > :global(svg),
-  .testi__who[aria-current='true'] > :global(svg) {
-    opacity: 1;
-    transform: none;
-  }
-  .testi__who-bar {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: -1px;
-    height: 2px;
-    overflow: hidden;
-  }
-  .testi__who-bar i {
-    display: block;
-    height: 100%;
-    background: var(--gold-grad);
-    transform: scaleX(0);
-    transform-origin: left;
-  }
-  .testi__who[aria-current='true'] .testi__who-bar i {
-    transform: scaleX(1);
-  }
-  .is-enhanced .testi__who[aria-current='true'] .testi__who-bar i {
-    transform: scaleX(0);
-  }
-  .is-enhanced.is-ticking .testi__who[aria-current='true'] .testi__who-bar i {
-    animation: testiTick var(--interval, 7000ms) linear forwards;
-  }
-  .is-enhanced.is-paused .testi__who[aria-current='true'] .testi__who-bar i,
-  .is-enhanced.is-paused .testi__progress i {
-    animation-play-state: paused;
-  }
-  @keyframes testiTick {
-    from {
-      transform: scaleX(0);
-    }
-    to {
-      transform: scaleX(1);
-    }
+  .testi__lead {
+    max-width: 58ch;
   }
 
-  /* ---------- deck ---------- */
-  .testi__stage {
-    display: grid;
-    gap: 1.5rem;
-    min-width: 0;
-  }
-  .testi__deck {
-    display: grid;
-    padding: 46px 52px 0 0;
-    touch-action: pan-y;
-  }
-  .tcard {
-    --fg: #efece6;
-    --line: rgba(255, 255, 255, 0.09);
-    grid-area: 1 / 1;
+  /* ---------- carousel ---------- */
+  .tcar {
+    --gap: clamp(1rem, 0.6rem + 1.2vw, 1.75rem);
+    --per: 1.12;
     position: relative;
+  }
+  @media (min-width: 700px) {
+    .tcar {
+      --per: 2.1;
+    }
+  }
+  @media (min-width: 1100px) {
+    .tcar {
+      --per: 3.15;
+    }
+  }
+  .tcar__viewport {
+    overflow: hidden;
+    padding-block: 0.5rem 1rem;
+    /* soft fade at both edges, like cards drifting in and out of view */
+    mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent);
+    touch-action: pan-y;
+    cursor: grab;
+  }
+  .tcar__viewport:active {
+    cursor: grabbing;
+  }
+  .tcar__track {
+    display: flex;
+    gap: var(--gap);
+    width: max-content;
+    transition: transform 0.95s cubic-bezier(0.65, 0, 0.2, 1);
+  }
+  /* without the script: a plain scrollable row */
+  .tcar:not(.is-ready) .tcar__viewport {
+    overflow-x: auto;
+    mask-image: none;
+  }
+  .tcar:not(.is-ready) .tcar__controls {
+    display: none;
+  }
+
+  .tcard {
+    --w: calc((min(100vw, 1600px) - var(--gap) * (var(--per) - 1)) / var(--per));
+    position: relative;
+    flex: none;
+    width: clamp(260px, var(--w), 520px);
     display: flex;
     flex-direction: column;
-    gap: 1.6rem;
-    padding: clamp(1.6rem, 1rem + 2.4vw, 3rem);
-    border-radius: 28px;
-    color: var(--fg);
+    gap: 1.25rem;
+    padding: clamp(1.5rem, 1.1rem + 1.2vw, 2.25rem);
+    border-radius: 22px;
+    border: 1px solid var(--line);
     background:
-      radial-gradient(70% 60% at 0% 0%, rgba(232, 182, 62, 0.14), transparent 60%),
-      radial-gradient(50% 50% at 100% 100%, rgba(232, 182, 62, 0.06), transparent 70%),
-      linear-gradient(180deg, #161619, #0b0b0d);
+      radial-gradient(90% 60% at 0% 0%, rgba(232, 182, 62, 0.07), transparent 60%),
+      linear-gradient(180deg, #141417, #0d0d10);
     box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.08),
-      inset 0 0 0 1px rgba(255, 255, 255, 0.05),
-      0 40px 80px -40px rgba(30, 22, 6, 0.6),
-      0 18px 36px -24px rgba(0, 0, 0, 0.45);
-    overflow: hidden;
-    isolation: isolate;
-    transform-origin: 50% 100%;
+      inset 0 1px 0 rgba(255, 255, 255, 0.05),
+      0 30px 60px -40px rgba(0, 0, 0, 0.8);
+    user-select: none;
     transition:
-      transform 0.85s cubic-bezier(0.2, 0.85, 0.2, 1),
-      opacity 0.6s var(--ease-out),
-      filter 0.6s;
-    will-change: transform, opacity;
+      border-color 0.5s,
+      transform 0.5s var(--ease-out);
   }
-  .tcard::before {
-    /* faint grid like the console panels */
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    background-image:
-      linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
-    background-size: 30px 30px;
-    mask-image: radial-gradient(90% 80% at 0% 0%, #000, transparent 75%);
-  }
-  .tcard::after {
-    /* gold hairline across the top of the front card */
-    content: '';
-    position: absolute;
-    left: 10%;
-    right: 10%;
-    top: 0;
-    height: 1px;
-    background: linear-gradient(90deg, transparent, var(--gold-200), transparent);
-    opacity: 0;
-    transform: scaleX(0.2);
-    transition:
-      opacity 0.6s,
-      transform 1s var(--ease-out) 0.2s;
-  }
-  .tcard[data-pos='0']::after {
-    opacity: 1;
-    transform: none;
-  }
-
-  /* stack positions: front card, then the deck fanning up and to the right */
-  .tcard[data-pos='0'] {
-    z-index: 4;
-  }
-  .tcard[data-pos='1'] {
-    z-index: 3;
-    transform: translate3d(26px, -24px, 0) scale(0.95) rotate(1.5deg);
-    opacity: 0.75;
-  }
-  .tcard[data-pos='2'] {
-    z-index: 2;
-    transform: translate3d(50px, -46px, 0) scale(0.9) rotate(3deg);
-    opacity: 0.42;
-  }
-  .tcard[data-pos='3'],
-  .tcard[data-pos='4'],
-  .tcard[data-pos='5'] {
-    z-index: 1;
-    transform: translate3d(70px, -62px, 0) scale(0.86) rotate(4deg);
-    opacity: 0;
-  }
-  /* only the front card shows its content; cards behind read as solid sheets */
-  .tcard:not([data-pos='0']) > * {
-    opacity: 0;
-    transition: opacity 0.3s;
-  }
-  .tcard > * {
-    transition: opacity 0.5s 0.15s;
-  }
-  .tcard.is-leaving {
-    z-index: 5;
-    animation: tcardOut 0.75s cubic-bezier(0.5, 0, 0.75, 0);
-  }
-  .tcard.is-leaving > * {
-    opacity: 1;
-  }
-  .tcard.is-entering {
-    animation: tcardIn 0.8s cubic-bezier(0.2, 0.85, 0.2, 1);
-  }
-  @keyframes tcardOut {
-    to {
-      transform: translate3d(-60%, 40px, 0) rotate(-9deg);
-      opacity: 0;
+  @media (hover: hover) {
+    .tcard:hover {
+      border-color: rgba(232, 182, 62, 0.35);
+      transform: translateY(-4px);
     }
   }
-  @keyframes tcardIn {
-    from {
-      transform: translate3d(-60%, 40px, 0) rotate(-9deg);
-      opacity: 0;
-    }
-  }
-
   .tcard__mark {
     position: absolute;
-    right: clamp(1.25rem, 3vw, 2.75rem);
-    bottom: clamp(-6.5rem, -4rem - 3vw, -4.5rem);
-    z-index: -1;
+    top: 0.6rem;
+    right: 1.4rem;
     font-family: var(--font-serif);
-    font-style: italic;
-    font-size: clamp(10rem, 7rem + 9vw, 15rem);
+    font-size: 5.5rem;
     line-height: 1;
-    color: transparent;
-    -webkit-text-stroke: 1.5px rgba(232, 182, 62, 0.28);
+    color: rgba(232, 182, 62, 0.14);
     pointer-events: none;
-    user-select: none;
   }
   .tcard__top {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
+    gap: 0.9rem;
+    padding-right: 3rem;
+  }
+  .tcard__stars {
+    display: inline-flex;
+    gap: 3px;
+  }
+  .tcard__stars svg {
+    width: 17px;
+    height: 17px;
+    fill: var(--gold-400);
+    filter: drop-shadow(0 0 6px rgba(232, 182, 62, 0.35));
   }
   .tcard__svc {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    padding: 0.42rem 0.8rem;
-    border-radius: 999px;
-    border: 1px solid rgba(232, 182, 62, 0.35);
-    background: rgba(232, 182, 62, 0.08);
-    font-family: var(--font-mono);
-    font-size: 0.64rem;
-    letter-spacing: 0.1em;
+    font-size: 0.62rem;
+    letter-spacing: 0.12em;
     text-transform: uppercase;
-    color: var(--gold-300);
+    color: var(--fg-mute);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
-  .tcard__led {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: var(--gold-300);
-    box-shadow: 0 0 8px var(--gold-400);
-  }
-  .tcard__no {
-    font-family: var(--font-display);
-    font-stretch: 120%;
-    font-weight: 650;
-    font-size: 1.05rem;
-    color: var(--gold-300);
-  }
-  .tcard__no span {
-    color: #6f6a61;
-    font-weight: 500;
+  .tcard__quote {
+    margin: 0;
+    flex: 1;
   }
   .tcard__quote p {
-    font-family: var(--font-serif);
-    font-style: italic;
-    font-size: clamp(1.35rem, 1.05rem + 1.2vw, 2.1rem);
-    line-height: 1.32;
-    letter-spacing: -0.005em;
-    color: #f3efe7;
+    font-size: clamp(1rem, 0.94rem + 0.25vw, 1.1rem);
+    line-height: 1.7;
+    color: #e9e5dc;
     text-wrap: pretty;
-  }
-  /* quote writes itself in, phrase by phrase, whenever a card comes to the front */
-  .tw {
-    display: inline-block;
-  }
-  :global(.js) .is-enhanced .tw {
-    opacity: 0;
-    transform: translate3d(0, 0.35em, 0);
-    transition:
-      opacity 0.45s var(--ease-out),
-      transform 0.6s var(--ease-out);
-  }
-  :global(.js) .is-enhanced .tcard.is-leaving .tw {
-    opacity: 1;
-    transform: none;
-    transition: none;
-  }
-  :global(.js) .is-enhanced .tcard[data-pos='0'] .tw {
-    opacity: 1;
-    transform: none;
-    transition-delay: calc(240ms + var(--w) * 45ms);
   }
   .tcard__by {
     display: flex;
     align-items: center;
-    gap: 0.9rem;
-    margin-top: auto;
-    padding-top: 1.3rem;
-    border-top: 1px solid var(--line);
+    gap: 0.95rem;
+    padding-top: 1.35rem;
+    border-top: 1px solid transparent;
+    border-image: linear-gradient(90deg, transparent, var(--line-2), transparent) 1;
   }
   .tcard__av {
     display: grid;
     place-items: center;
-    width: 50px;
-    height: 50px;
     flex: none;
+    width: 58px;
+    height: 58px;
     border-radius: 50%;
-    background: var(--gold-grad);
-    color: var(--accent-ink);
+    border: 2px solid var(--gold-500);
+    background: radial-gradient(circle at 30% 25%, rgba(232, 182, 62, 0.22), rgba(12, 12, 14, 0.9) 70%);
+    box-shadow:
+      0 0 0 4px rgba(232, 182, 62, 0.07),
+      0 8px 20px -8px rgba(232, 182, 62, 0.45);
     font-family: var(--font-display);
     font-weight: 700;
-    font-size: 0.95rem;
-    box-shadow:
-      0 0 0 4px rgba(232, 182, 62, 0.14),
-      0 0 22px rgba(232, 182, 62, 0.3);
+    font-size: 1rem;
+    letter-spacing: 0.04em;
+    color: var(--gold-200);
   }
   .tcard__meta {
     display: grid;
-    gap: 2px;
+    gap: 0.2rem;
+    min-width: 0;
   }
   .tcard__meta strong {
-    font-weight: 620;
+    font-family: var(--font-display);
+    font-size: 1.02rem;
+    font-weight: 650;
+    color: var(--fg);
   }
   .tcard__meta span {
-    font-size: var(--fs-sm);
-    color: #a9a397;
+    font-size: 0.82rem;
+    color: var(--fg-mute);
+    letter-spacing: 0.02em;
   }
-  .tcard__meta .tcard__sample {
-    justify-self: start;
-    margin-top: 0.4rem;
-    padding: 0.25rem 0.5rem;
-    border-radius: 6px;
-    border: 1px dashed rgba(255, 255, 255, 0.18);
-    font-family: var(--font-mono);
-    font-size: 0.58rem;
-    letter-spacing: 0.1em;
+  .tcard__badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.66rem;
+    letter-spacing: 0.16em;
     text-transform: uppercase;
-    color: #8f897e;
-    white-space: nowrap;
+    color: var(--gold-300);
+  }
+  .tcard__badge.is-sample {
+    color: var(--fg-mute);
   }
 
   /* ---------- controls ---------- */
-  .testi__controls {
+  .tcar__controls {
     display: flex;
     align-items: center;
-    gap: 1rem;
-    padding-right: 52px;
+    justify-content: center;
+    gap: 1.25rem;
+    margin-top: clamp(1.5rem, 1rem + 1.5vw, 2.5rem);
   }
-  .testi__btn {
+  .tcar__btn {
     display: grid;
     place-items: center;
     width: 52px;
     height: 52px;
-    flex: none;
     border-radius: 50%;
     border: 1px solid var(--line-2);
+    background: rgba(255, 255, 255, 0.03);
+    color: var(--fg);
     transition:
-      background-color 0.3s,
-      color 0.3s,
-      border-color 0.3s,
-      transform 0.3s var(--ease-out);
+      background-color 0.25s,
+      color 0.25s,
+      border-color 0.25s,
+      transform 0.25s var(--ease-out);
   }
-  .testi__btn:hover {
-    background: var(--ink-900);
-    border-color: var(--ink-900);
-    color: var(--gold-300);
+  .tcar__btn:hover,
+  .tcar__btn:focus-visible {
+    background: var(--gold-400);
+    border-color: var(--gold-400);
+    color: var(--accent-ink);
+    transform: scale(1.05);
   }
-  .testi__btn:active {
-    transform: scale(0.94);
+  .tcar__status {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    min-width: 0;
   }
-  .testi__btn :global(svg) {
-    width: 18px;
-    height: 18px;
-  }
-  .testi__count {
-    font-family: var(--font-mono);
-    font-size: var(--fs-xs);
+  .tcar__count {
+    font-size: 0.78rem;
+    letter-spacing: 0.1em;
     color: var(--fg-mute);
     white-space: nowrap;
   }
-  .testi__count b {
-    color: var(--fg);
-    font-weight: 600;
+  .tcar__count b {
+    color: var(--gold-300);
+    font-weight: 500;
   }
-  .testi__progress {
-    flex: 1;
+  .tcar__bar {
+    position: relative;
+    width: clamp(70px, 12vw, 140px);
     height: 2px;
     border-radius: 2px;
-    background: var(--line);
+    background: var(--line-2);
     overflow: hidden;
   }
-  .testi__progress i {
-    display: block;
-    height: 100%;
-    background: var(--gold-grad);
+  .tcar__bar i {
+    position: absolute;
+    inset: 0;
+    transform-origin: 0 50%;
     transform: scaleX(0);
-    transform-origin: left;
+    background: linear-gradient(90deg, var(--gold-500), var(--gold-200));
   }
-  .is-enhanced.is-ticking .testi__progress i {
-    animation: testiTick var(--interval, 7000ms) linear forwards;
+  .tcar__play {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    border: 1px solid var(--line-2);
+    color: var(--fg-dim);
+    transition:
+      color 0.25s,
+      border-color 0.25s;
+  }
+  .tcar__play:hover,
+  .tcar__play:focus-visible {
+    color: var(--gold-300);
+    border-color: var(--gold-500);
+  }
+  .tcar__play svg {
+    width: 12px;
+    height: 12px;
+    fill: currentColor;
+  }
+  .tcar__play .i-play,
+  .tcar.is-user-paused .tcar__play .i-pause {
+    display: none;
+  }
+  .tcar.is-user-paused .tcar__play .i-play {
+    display: block;
   }
 
-  @media (max-width: 999px) {
-    .testi__index {
-      display: none;
-    }
-  }
-  @media (max-width: 640px) {
-    .testi__deck {
-      padding: 30px 26px 0 0;
-    }
-    .tcard[data-pos='1'] {
-      transform: translate3d(13px, -14px, 0) scale(0.96) rotate(1deg);
-    }
-    .tcard[data-pos='2'] {
-      transform: translate3d(25px, -27px, 0) scale(0.92) rotate(2deg);
-    }
-    .tcard[data-pos='3'],
-    .tcard[data-pos='4'],
-    .tcard[data-pos='5'] {
-      transform: translate3d(34px, -36px, 0) scale(0.9) rotate(3deg);
-    }
-    .testi__controls {
-      padding-right: 26px;
-    }
-  }
   @media (prefers-reduced-motion: reduce) {
-    .tcard,
-    .tcard > *,
-    :global(.js) .is-enhanced .tw {
-      transition-duration: 0.01s !important;
-      transition-delay: 0s !important;
+    .tcar__track {
+      transition-duration: 0.01s;
     }
-    .tcard.is-leaving,
-    .tcard.is-entering {
-      animation: none;
+    .tcar__bar,
+    .tcar__play {
+      display: none;
     }
   }
 </style>
