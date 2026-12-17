@@ -52,79 +52,83 @@ const contactPage = {
       <a href={`tel:${SITE.phone.tel}`} class="btn btn--primary"><Icon name="phone" /> Call now</a>
       <a href={whatsappLink()} class="btn btn--whatsapp" target="_blank" rel="noopener"><Icon name="whatsapp" /> WhatsApp</a>
     </Fragment>
-    <div slot="aside" class="status-card">
-      <p class="status-card__live">
-        <span class="pulse-dot" data-open-dot></span>
-        <span data-open-label>{SITE.hours.summary}</span>
-      </p>
-      <dl>
-        {
-          SITE.hours.rows.map((r) => (
-            <div>
-              <dt>{r.days}</dt>
-              <dd>{r.time}</dd>
-            </div>
-          ))
-        }
-      </dl>
-      <p class="mono xs muted">India Standard Time (IST)</p>
-    </div>
   </PageHero>
 
   <section class="section contact" aria-label="Contact details and inquiry form">
     <div class="container contact__grid">
       <!-- Details -->
       <div class="contact__info">
-        <article class="ccard2 ccard2--addr" data-reveal>
-          <span class="icon-badge"><Icon name="pin" /></span>
-          <div>
+        <article class="cbox cbox--addr" data-reveal>
+          <header class="cbox__head">
+            <span class="icon-badge"><Icon name="pin" /></span>
             <h2 class="label">Visit our lab</h2>
-            <address>
-              <strong>{SITE.name}</strong><br />
-              {SITE.address.building},<br />
-              {SITE.address.street},<br />
-              {SITE.address.locality}, {SITE.address.city} – {SITE.address.postalCode},<br />
-              {SITE.address.region}, {SITE.address.country}
-            </address>
-            <div class="ccard2__btns">
-              <a href={SITE.maps.directions} class="btn btn--primary btn--sm" target="_blank" rel="noopener"><Icon name="target" /> Get directions</a>
-              <a href={SITE.maps.open} class="btn btn--ghost btn--sm" target="_blank" rel="noopener"><Icon name="external" /> Open in Google Maps</a>
-            </div>
+          </header>
+          <address>
+            <strong>{SITE.name}</strong>
+            <span>{SITE.address.building}, {SITE.address.street}</span>
+            <span>{SITE.address.locality}, {SITE.address.city} – {SITE.address.postalCode}</span>
+            <span>{SITE.address.region}, {SITE.address.country}</span>
+          </address>
+          <div class="cbox__btns">
+            <a href="#map" class="btn btn--primary btn--sm"><Icon name="target" /> Get directions</a>
+            <a href={SITE.maps.open} class="btn btn--ghost btn--sm" target="_blank" rel="noopener"><Icon name="external" /> Open in Google Maps</a>
           </div>
         </article>
 
-        <div class="contact__pair">
-          <article class="ccard2" data-reveal style="--d:80">
-            <span class="icon-badge"><Icon name="phone" /></span>
-            <div>
-              <h2 class="label">Call now</h2>
-              <a href={`tel:${SITE.phone.tel}`} class="ccard2__big">{SITE.phone.display}</a>
-              <a href={`tel:${SITE.phoneAlt.tel}`} class="ccard2__alt">{SITE.phoneAlt.display}</a>
-            </div>
-          </article>
-          <article class="ccard2 ccard2--wa" data-reveal style="--d:140">
-            <span class="icon-badge"><Icon name="whatsapp" /></span>
-            <div>
-              <h2 class="label">WhatsApp</h2>
-              <a href={whatsappLink()} class="ccard2__big" target="_blank" rel="noopener">{SITE.whatsapp.display}</a>
-              <span class="ccard2__alt muted">Send photos of a faulty board</span>
-            </div>
-          </article>
-        </div>
+        <ul class="clist" data-reveal style="--d:80">
+          <li>
+            <a href={`tel:${SITE.phone.tel}`} class="crow">
+              <span class="icon-badge"><Icon name="phone" /></span>
+              <span class="crow__txt">
+                <span class="label">Call now</span>
+                <strong>{SITE.phone.display}</strong>
+              </span>
+              <Icon name="arrow" class="crow__go" />
+            </a>
+          </li>
+          <li>
+            <a href={whatsappLink()} class="crow crow--wa" target="_blank" rel="noopener">
+              <span class="icon-badge"><Icon name="whatsapp" /></span>
+              <span class="crow__txt">
+                <span class="label">WhatsApp</span>
+                <strong>{SITE.whatsapp.display}</strong>
+                <span class="crow__sub">Send photos of a faulty board</span>
+              </span>
+              <Icon name="arrow" class="crow__go" />
+            </a>
+          </li>
+          <li>
+            <a href={`mailto:${SITE.email.general}`} class="crow">
+              <span class="icon-badge"><Icon name="mail" /></span>
+              <span class="crow__txt">
+                <span class="label">General inquiries</span>
+                <strong>{SITE.email.general}</strong>
+              </span>
+              <Icon name="arrow" class="crow__go" />
+            </a>
+          </li>
+          <li>
+            <a href={`mailto:${SITE.email.technical}`} class="crow">
+              <span class="icon-badge"><Icon name="mail" /></span>
+              <span class="crow__txt">
+                <span class="label">Technical support</span>
+                <strong>{SITE.email.technical}</strong>
+              </span>
+              <Icon name="arrow" class="crow__go" />
+            </a>
+          </li>
+        </ul>
 
-        <article class="ccard2" data-reveal style="--d:200">
-          <span class="icon-badge"><Icon name="mail" /></span>
-          <div class="ccard2__mails">
-            <h2 class="label">Email</h2>
-            <a href={`mailto:${SITE.email.general}`}>
-              <span class="mono xs">General inquiries</span>
-              <strong>{SITE.email.general}</strong>
-            </a>
-            <a href={`mailto:${SITE.email.technical}`}>
-              <span class="mono xs">Technical support</span>
-              <strong>{SITE.email.technical}</strong>
-            </a>
-          </div>
+        <article class="cbox cbox--regs" data-reveal style="--d:140">
+          <header class="cbox__head">
+            <span class="icon-badge"><Icon name="shield" /></span>
+            <h2 class="label">Registration details</h2>
+          </header>
+          <dl class="cregs">
+            <div><dt>GSTIN</dt><dd class="mono">{SITE.registrations.gstin}</dd></div>
+            <div><dt>MSME (Udyam)</dt><dd class="mono">{SITE.registrations.udyam}</dd></div>
+            <div><dt>IEC code</dt><dd class="mono">{SITE.registrations.iec}</dd></div>
+          </dl>
         </article>
       </div>
 
@@ -216,7 +220,7 @@ const contactPage = {
   </section>
 
   <!-- Map & directions -->
-  <section class="section section--flush-top map" aria-labelledby="map-title">
+  <section class="section section--flush-top map" id="map" aria-labelledby="map-title">
     <div class="container">
       <div class="map__frame">
         <iframe
@@ -377,32 +381,6 @@ const contactPage = {
 </script>
 
 <style>
-  .status-card {
-    display: grid;
-    gap: 1rem;
-    padding: 1.5rem;
-    border: 1px solid var(--line);
-    border-radius: var(--radius-lg);
-    background: linear-gradient(rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0.035)), rgba(12, 12, 14, 0.86);
-  }
-  .status-card__live {
-    display: flex;
-    align-items: center;
-    gap: 0.7rem;
-    font-weight: 600;
-  }
-  .status-card dl div {
-    display: flex;
-    justify-content: space-between;
-    gap: 1rem;
-    padding: 0.7rem 0;
-    border-top: 1px dashed var(--line);
-    font-size: var(--fs-sm);
-  }
-  .status-card dt {
-    color: var(--fg-dim);
-  }
-
   .contact__grid {
     display: grid;
     gap: clamp(2rem, 4vw, 3.5rem);
@@ -421,77 +399,124 @@ const contactPage = {
     display: grid;
     gap: 1rem;
   }
-  .contact__pair {
+  .cbox {
     display: grid;
-    gap: 1rem;
-  }
-  @media (min-width: 560px) {
-    .contact__pair {
-      grid-template-columns: 1fr 1fr;
-    }
-  }
-  .ccard2 {
-    display: grid;
-    grid-template-columns: auto 1fr;
     gap: 1.1rem;
-    align-items: start;
-    padding: 1.5rem;
+    padding: clamp(1.25rem, 2.5vw, 1.75rem);
     border: 1px solid var(--line);
     border-radius: 1.25rem;
     background: var(--surface);
   }
-  .ccard2 > div {
-    display: grid;
-    gap: 0.5rem;
-    min-width: 0;
+  .cbox--addr {
+    border-color: color-mix(in srgb, var(--accent) 30%, var(--line));
+    background:
+      radial-gradient(ellipse 80% 90% at 100% 0%, rgba(232, 182, 62, 0.09), transparent 60%),
+      var(--surface);
   }
-  .ccard2 address {
+  .cbox__head {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+  }
+  .cbox address {
+    display: grid;
+    gap: 0.2rem;
     font-style: normal;
-    line-height: 1.6;
+    line-height: 1.55;
     color: var(--fg-dim);
   }
-  .ccard2 address strong {
+  .cbox address strong {
+    margin-bottom: 0.25rem;
+    font-family: var(--font-display);
+    font-stretch: 112%;
+    font-size: 1.2rem;
     color: var(--fg);
   }
-  .ccard2__btns {
+  .cbox__btns {
     display: flex;
     flex-wrap: wrap;
     gap: 0.5rem;
-    margin-top: 0.75rem;
+    padding-top: 0.25rem;
   }
-  .ccard2__big {
+
+  /* Contact rows */
+  .clist {
+    display: grid;
+    border: 1px solid var(--line);
+    border-radius: 1.25rem;
+    background: var(--surface);
+    overflow: hidden;
+  }
+  .clist li + li {
+    border-top: 1px solid var(--line);
+  }
+  .crow {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 1rem;
+    padding: 1.1rem clamp(1.25rem, 2.5vw, 1.75rem);
+    transition: background 0.25s;
+  }
+  .crow:hover,
+  .crow:focus-visible {
+    background: rgba(232, 182, 62, 0.06);
+  }
+  .crow__txt {
+    display: grid;
+    gap: 0.2rem;
+    min-width: 0;
+  }
+  .crow__txt strong {
     font-family: var(--font-display);
     font-stretch: 112%;
     font-weight: 600;
-    font-size: clamp(1.1rem, 1rem + 0.5vw, 1.35rem);
-    white-space: nowrap;
+    font-size: clamp(1.02rem, 0.95rem + 0.4vw, 1.25rem);
+    overflow-wrap: anywhere;
     transition: color 0.25s;
   }
-  .ccard2__big:hover {
+  .crow:hover .crow__txt strong {
     color: var(--accent);
   }
-  .ccard2__alt {
+  .crow__sub {
     font-size: var(--fs-sm);
     color: var(--fg-dim);
   }
-  a.ccard2__alt:hover {
-    color: var(--accent);
-  }
-  .ccard2--wa .icon-badge {
+  .crow--wa .icon-badge {
     color: #25d366;
   }
-  .ccard2__mails a {
-    display: grid;
-    gap: 0.15rem;
-    padding: 0.6rem 0;
-    border-top: 1px dashed var(--line);
-    overflow-wrap: anywhere;
+  .crow :global(.crow__go) {
+    width: 18px;
+    height: 18px;
+    color: var(--fg-mute);
+    transition:
+      transform 0.35s var(--ease-out),
+      color 0.25s;
   }
-  .ccard2__mails .mono {
+  .crow:hover :global(.crow__go) {
+    color: var(--accent);
+    transform: translateX(4px);
+  }
+
+  /* Registrations */
+  .cregs {
+    display: grid;
+  }
+  .cregs div {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.25rem 1rem;
+    padding: 0.75rem 0;
+    border-top: 1px dashed var(--line);
+    font-size: var(--fs-sm);
+  }
+  .cregs dt {
     color: var(--fg-dim);
   }
-  .ccard2__mails a:hover strong {
-    color: var(--accent);
+  .cregs dd {
+    color: var(--fg);
+    letter-spacing: 0.04em;
   }
 
   /* Form */

@@ -3,13 +3,12 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import PageHero from '../../components/PageHero.astro';
 import BlogCard from '../../components/BlogCard.astro';
 import Icon from '../../components/Icon.astro';
-import { getPosts, slugify } from '../../lib/blog';
+import { getPosts } from '../../lib/blog';
 import { SITE } from '../../config/site';
 
 const posts = await getPosts();
 const featured = posts.find((p) => p.data.featured) ?? posts[0];
 const rest = posts.filter((p) => p.id !== featured.id);
-const categories = [...new Set(posts.map((p) => p.data.category))];
 const crumbs = [
   { name: 'Home', path: '/' },
   { name: 'Blog', path: '/blog/' },
@@ -31,6 +30,7 @@ const schema = {
 ---
 
 <BaseLayout
+  cta={false}
   title="Engineering Notes — Blog on PCB Design, SMPS, EMC & Industrial PCB Repair | Tekfound System"
   description="Practical engineering articles from Tekfound System, Vadodara: SMPS and power electronics, multi-layer PCB stack-ups and EMC, industrial I/O protection, DFM, component obsolescence and PCB repair."
   keywords={[
@@ -69,20 +69,11 @@ const schema = {
 
       <div class="blog-bar">
         <h2 class="h3" id="all-title">All articles</h2>
-        <div class="blog-filters" data-filter-group="#blog-grid" role="group" aria-label="Filter by category">
-          <button type="button" data-filter="all" aria-pressed="true">All</button>
-          {
-            categories.map((c) => (
-              <button type="button" data-filter={slugify(c)} aria-pressed="false">
-                {c}
-              </button>
-            ))
-          }
-        </div>
+        <span class="mono xs muted">{rest.length} more articles</span>
       </div>
 
-      <div class="blog-grid" id="blog-grid" aria-labelledby="all-title">
-        {rest.map((p, i) => <BlogCard post={p} index={i % 3} />)}
+      <div class="blog-list" aria-labelledby="all-title">
+        {rest.map((p) => <BlogCard post={p} large />)}
       </div>
     </div>
   </section>
@@ -96,50 +87,21 @@ const schema = {
   .blog-bar {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
+    align-items: baseline;
     justify-content: space-between;
-    gap: 1.25rem;
+    gap: 1rem;
     margin-top: clamp(4rem, 7vw, 6.5rem);
     margin-bottom: 2rem;
     padding-bottom: 1.5rem;
     border-bottom: 1px solid var(--line);
   }
-  .blog-filters {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-  }
-  .blog-filters button {
-    padding: 0.5rem 0.95rem;
-    border: 1px solid var(--line);
-    border-radius: 999px;
-    font-size: var(--fs-sm);
-    color: var(--fg-dim);
-    transition: color 0.25s, border-color 0.25s, background 0.25s;
-  }
-  .blog-filters button:hover {
-    color: var(--fg);
-  }
-  .blog-filters button[aria-pressed='true'] {
-    color: #1a1407;
-    border-color: transparent;
-    background: var(--gold-grad);
-  }
-  .blog-grid {
+  .blog-list {
     display: grid;
-    gap: 1.25rem;
+    gap: clamp(1.25rem, 2.5vw, 2rem);
   }
-  @media (min-width: 680px) {
-    .blog-grid {
-      grid-template-columns: repeat(2, 1fr);
+  @media (min-width: 1000px) {
+    .blog-list :global(.bcard--large .bcard__media) {
+      min-height: 380px;
     }
-  }
-  @media (min-width: 1100px) {
-    .blog-grid {
-      grid-template-columns: repeat(3, 1fr);
-    }
-  }
-  .blog-grid :global([hidden]) {
-    display: none;
   }
 </style>

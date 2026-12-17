@@ -21,7 +21,6 @@ export const SITE = {
   foundedBy: 'Jagdish Ramchandani',
 
   phone: { display: '+91 87992 36273', tel: '+918799236273' },
-  phoneAlt: { display: '+91 89802 82482', tel: '+918980282482' },
   whatsapp: {
     number: '918799236273',
     display: '+91 87992 36273',

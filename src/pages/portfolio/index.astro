@@ -45,17 +45,12 @@ const itemList = {
   <PageHero
     refCode="W1"
     label="Portfolio · Case studies"
-    title="Hardware that had to"
-    accent="work the first time in the field."
+    title="Ideas engineered"
+    accent="into reality."
     lead="A selection of products engineered at Tekfound System — each one calculated, bench-validated and proven under real industrial conditions."
     crumbs={crumbs}
     seed={41}
   >
-    <dl slot="aside" class="pf-stats">
-      <div><dt>03</dt><dd>Published case studies</dd></div>
-      <div><dt>2 – 6</dt><dd>Layer boards designed</dd></div>
-      <div><dt>90–300 V</dt><dd>AC input designs validated</dd></div>
-    </dl>
   </PageHero>
 
   <section class="section pf" aria-label="Case studies">
@@ -132,37 +127,6 @@ const itemList = {
 </BaseLayout>
 
 <style>
-  .pf-stats {
-    display: grid;
-    gap: 0;
-    border: 1px solid var(--line);
-    border-radius: var(--radius-lg);
-    background: linear-gradient(rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0.035)), rgba(12, 12, 14, 0.86);
-  }
-  .pf-stats div {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 1rem;
-    padding: 1.1rem 1.4rem;
-    border-top: 1px dashed var(--line);
-  }
-  .pf-stats div:first-child {
-    border-top: 0;
-  }
-  .pf-stats dt {
-    font-family: var(--font-display);
-    font-stretch: 125%;
-    font-weight: 700;
-    font-size: 1.6rem;
-    color: var(--accent);
-    white-space: nowrap;
-  }
-  .pf-stats dd {
-    color: var(--fg-dim);
-    font-size: var(--fs-sm);
-    text-align: right;
-  }
 
   .pf__list {
     display: grid;

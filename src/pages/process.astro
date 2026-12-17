@@ -80,22 +80,6 @@ const faqs = [FAQS[0], FAQS[1], FAQS[3], FAQS[4]];
     crumbs={crumbs}
     seed={37}
   >
-    <div slot="aside" class="tracks">
-      {
-        TRACKS.map((t) => (
-          <a href={`#${t.id}`} class="track" data-spotlight>
-            <span class="icon-badge">
-              <Icon name={t.icon} />
-            </span>
-            <span class="track__body">
-              <span class="mono xs">{t.steps.length} steps</span>
-              <strong>{t.label}</strong>
-            </span>
-            <Icon name="arrow" />
-          </a>
-        ))
-      }
-    </div>
   </PageHero>
 
   {
@@ -160,37 +144,6 @@ const faqs = [FAQS[0], FAQS[1], FAQS[3], FAQS[4]];
 
 <style>
   /* Hero track switch */
-  .tracks {
-    display: grid;
-    gap: 0.75rem;
-  }
-  .track {
-    display: grid;
-    grid-template-columns: auto 1fr auto;
-    align-items: center;
-    gap: 1rem;
-    padding: 1rem 1.25rem 1rem 1rem;
-    border: 1px solid var(--line);
-    border-radius: 1.1rem;
-    background: linear-gradient(rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0.035)), rgba(12, 12, 14, 0.86);
-    transition: border-color 0.3s, transform 0.4s var(--ease-out);
-  }
-  .track:hover {
-    border-color: color-mix(in srgb, var(--accent) 55%, transparent);
-    transform: translateY(-2px);
-  }
-  .track__body {
-    display: grid;
-    gap: 0.15rem;
-  }
-  .track__body .mono {
-    color: var(--accent);
-  }
-  .track > :global(svg) {
-    width: 1.1rem;
-    height: 1.1rem;
-    color: var(--accent);
-  }
 
   /* Track section */
   .track-sec {

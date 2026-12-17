@@ -1,26 +1,19 @@
 ---
 import { Image } from 'astro:assets';
 import BaseLayout from '../layouts/BaseLayout.astro';
-import CtaBand from '../components/CtaBand.astro';
 import PageHero from '../components/PageHero.astro';
 import SectionHead from '../components/SectionHead.astro';
 import Icon from '../components/Icon.astro';
-import FounderPortrait from '../components/FounderPortrait.astro';
 import BrochureCallout from '../components/BrochureCallout.astro';
-import Faq from '../components/Faq.astro';
-import { STORY, VISION, MISSION, THREE_STAGES, FOUNDER, FAQS } from '../data/company';
-import { PROCESS_PROMISES } from '../data/process';
-import { GALLERY } from '../data/gallery';
+import { STORY, VISION, MISSION, FOUNDER } from '../data/company';
 import { SITE } from '../config/site';
-import { founderSchema, faqSchema } from '../lib/schema';
+import { founderSchema } from '../lib/schema';
 import logo3d from '../assets/images/brand/logo-3d.jpg';
 
 const crumbs = [
   { name: 'Home', path: '/' },
   { name: 'About', path: '/about/' },
 ];
-const lab = GALLERY.filter((g) => g.category !== 'Hardware').slice(0, 5);
-const faqs = [FAQS[0], FAQS[1], FAQS[2], FAQS[7]];
 ---
 
 <BaseLayout
@@ -36,7 +29,7 @@ const faqs = [FAQS[0], FAQS[1], FAQS[2], FAQS[7]];
     'hardware engineer Vadodara',
   ]}
   crumbs={crumbs}
-  jsonLd={[founderSchema(), faqSchema(faqs)]}
+  jsonLd={[founderSchema()]}
 >
   <PageHero
     refCode="A1"
@@ -71,7 +64,7 @@ const faqs = [FAQS[0], FAQS[1], FAQS[2], FAQS[7]];
       <div class="story__copy">
         <p class="eyebrow" data-reveal><span class="ref">A2</span> Our story</p>
         <h2 class="h2" id="story-title" data-split>
-          Built for industries where <em class="accent">downtime is expensive.</em>
+          Built for industries where <em class="accent">precision matters.</em>
         </h2>
         {STORY.body.map((p, i) => <p class="lead story__p" data-reveal style={`--d:${100 + i * 80}`}>{p}</p>)}
         <ul class="story__pillars" data-reveal style="--d:260">
@@ -134,132 +127,34 @@ const faqs = [FAQS[0], FAQS[1], FAQS[2], FAQS[7]];
     </div>
   </section>
 
-  <!-- Three-stage -->
-  <section class="section theme-paper stages" aria-labelledby="stages-title">
-    <div class="container">
-      <SectionHead
-        refCode="A5"
-        label="Three-stage proven engineering"
-        title="Calculated. Bench-proven."
-        accent="Field-ready."
-        id="stages-title"
-        align="center"
-        lead="A design leaves our lab only after it has passed all three stages — no shortcuts between paper and production."
-      />
-      <ol class="stages__row">
-        {
-          THREE_STAGES.map((s, i) => (
-            <li class="stage" data-reveal style={`--d:${i * 120}`}>
-              <span class="stage__no">{s.no}</span>
-              <span class="stage__node" aria-hidden="true" />
-              <h3 class="h4">{s.title}</h3>
-              <p class="muted">{s.text}</p>
-            </li>
-          ))
-        }
-      </ol>
-    </div>
-  </section>
-
   <!-- Founder -->
   <section class="section founder" id="founder" aria-labelledby="founder-title">
     <div class="container founder__grid">
-      <div class="founder__media" data-reveal="blur">
-        <FounderPortrait class="founder__portrait" />
-        <div class="founder__badge">
-          <span class="founder__years">{FOUNDER.experience}</span>
-          <span class="mono xs">Years in hardware,<br />production &amp; repair</span>
-        </div>
-      </div>
-      <div class="founder__copy">
-        <p class="eyebrow" data-reveal><span class="ref">A6</span> Founder &amp; Lead Hardware Engineer</p>
+      <header class="founder__intro">
+        <p class="eyebrow" data-reveal><span class="ref">A5</span> Founder &amp; Lead Hardware Engineer</p>
         <h2 class="h2" id="founder-title" data-split>
           {FOUNDER.honorific} {FOUNDER.name}
         </h2>
         <p class="founder__role mono">{FOUNDER.role} · {SITE.name}</p>
-        {FOUNDER.bio.map((p, i) => <p class="founder__p" data-reveal style={`--d:${i * 80}`}>{p}</p>)}
-        <blockquote class="founder__quote" data-reveal>
-          <Icon name="quote" />
-          <p>{FOUNDER.philosophy}</p>
-          <footer class="mono xs">— Engineering philosophy</footer>
-        </blockquote>
+        <div class="founder__stat" data-reveal>
+          <span class="founder__years">{FOUNDER.experience}</span>
+          <span class="mono xs">Years in hardware design,<br />production &amp; repair</span>
+        </div>
         <div class="founder__spec" data-reveal>
           <p class="label">Core specialisation</p>
           <ul class="cluster">
             {FOUNDER.specializations.map((s) => <li class="chip">{s}</li>)}
           </ul>
         </div>
+      </header>
+      <div class="founder__copy">
+        {FOUNDER.bio.map((p, i) => <p class="founder__p" data-reveal style={`--d:${i * 80}`}>{p}</p>)}
+        <blockquote class="founder__quote" data-reveal>
+          <Icon name="quote" />
+          <p>{FOUNDER.philosophy}</p>
+          <footer class="mono xs">— Engineering philosophy</footer>
+        </blockquote>
       </div>
-    </div>
-  </section>
-
-  <!-- Lab -->
-  <section class="section theme-paper lab" aria-labelledby="lab-title">
-    <div class="container">
-      <SectionHead
-        refCode="A7"
-        label="Inside the lab"
-        title="Instruments to prove it,"
-        accent="hands to fix it."
-        id="lab-title"
-        align="split"
-        lead="Precision rework, high-bandwidth measurement and in-house test panels — the equipment behind our three-stage validation."
-      >
-        <a href="/gallery/" class="link-arrow">Explore the gallery <Icon name="arrow" /></a>
-      </SectionHead>
-      <ul class="lab__grid">
-        {
-          lab.map((g, i) => (
-            <li class:list={['lab__item', i === 0 && 'lab__item--lead']} data-reveal style={`--d:${i * 80}`}>
-              <Image
-                src={g.src}
-                alt={g.alt}
-                widths={i === 0 ? [600, 900, 1200] : [400, 600, 800]}
-                sizes={i === 0 ? '(min-width: 1024px) 50vw, 92vw' : '(min-width: 1024px) 25vw, 46vw'}
-                class="lab__img"
-              />
-              <div class="lab__cap">
-                <span class="mono xs">{g.category}</span>
-                <strong>{g.title}</strong>
-              </div>
-            </li>
-          ))
-        }
-      </ul>
-    </div>
-  </section>
-
-  <!-- How we work -->
-  <section class="section promises" aria-labelledby="promises-title">
-    <div class="container">
-      <SectionHead
-        refCode="A8"
-        label="How we work with you"
-        title="Confidential, transparent,"
-        accent="documented."
-        id="promises-title"
-        align="split"
-      >
-        <a href="/process/" class="link-arrow">See our working process <Icon name="arrow" /></a>
-      </SectionHead>
-      <ul class="promises__grid">
-        {
-          PROCESS_PROMISES.map((p, i) => (
-            <li class="promise" data-reveal style={`--d:${i * 90}`}>
-              <span class="icon-badge"><Icon name={p.icon} /></span>
-              <h3 class="h4">{p.title}</h3>
-              <p class="muted">{p.text}</p>
-            </li>
-          ))
-        }
-      </ul>
-      <dl class="regs" data-reveal>
-        <div><dt>GSTIN</dt><dd class="mono">{SITE.registrations.gstin}</dd></div>
-        <div><dt>MSME (Udyam)</dt><dd class="mono">{SITE.registrations.udyam}</dd></div>
-        <div><dt>IEC</dt><dd class="mono">{SITE.registrations.iec}</dd></div>
-        <div><dt>Lab</dt><dd>{SITE.address.street}, {SITE.address.city}</dd></div>
-        <div><dt>Hours</dt><dd>{SITE.hours.summary} IST</dd></div>
-      </dl>
     </div>
   </section>
 
@@ -269,8 +164,6 @@ const faqs = [FAQS[0], FAQS[1], FAQS[2], FAQS[7]];
     </div>
   </section>
 
-  <CtaBand />
-  <Faq faqs={faqs} refCode="A9" />
 </BaseLayout>
 
 <style>
@@ -427,59 +320,6 @@ const faqs = [FAQS[0], FAQS[1], FAQS[2], FAQS[7]];
     color: var(--fg-dim);
   }
 
-  /* Stages */
-  .stages__row {
-    position: relative;
-    display: grid;
-    gap: 2.5rem;
-    margin-top: clamp(3rem, 5vw, 5rem);
-    counter-reset: stage;
-  }
-  @media (min-width: 900px) {
-    .stages__row {
-      grid-template-columns: repeat(3, 1fr);
-      gap: 2rem;
-    }
-    .stages__row::before {
-      content: '';
-      position: absolute;
-      top: 5.35rem;
-      left: 8%;
-      right: 8%;
-      height: 2px;
-      background: repeating-linear-gradient(90deg, var(--accent) 0 14px, transparent 14px 22px);
-      opacity: 0.55;
-    }
-  }
-  .stage {
-    position: relative;
-    display: grid;
-    justify-items: center;
-    text-align: center;
-    gap: 0.9rem;
-  }
-  .stage__no {
-    font-family: var(--font-display);
-    font-stretch: 125%;
-    font-weight: 700;
-    font-size: clamp(2.75rem, 2rem + 2vw, 3.75rem);
-    line-height: 1;
-    color: transparent;
-    -webkit-text-stroke: 1.2px var(--accent);
-  }
-  .stage__node {
-    position: relative;
-    width: 1.1rem;
-    height: 1.1rem;
-    border-radius: 50%;
-    background: var(--bg);
-    border: 2px solid var(--accent);
-    box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 15%, transparent);
-  }
-  .stage .muted {
-    max-width: 30ch;
-  }
-
   /* Founder */
   .founder {
     background:
@@ -489,49 +329,63 @@ const faqs = [FAQS[0], FAQS[1], FAQS[2], FAQS[7]];
   }
   .founder__grid {
     display: grid;
-    gap: clamp(2.5rem, 5vw, 5.5rem);
+    gap: clamp(2.5rem, 5vw, 5rem);
     align-items: start;
   }
   @media (min-width: 1024px) {
     .founder__grid {
-      grid-template-columns: 0.85fr 1.15fr;
+      grid-template-columns: 0.9fr 1.1fr;
     }
-    .founder__media {
+    .founder__intro {
       position: sticky;
       top: calc(var(--top-offset) + 2rem);
     }
   }
-  .founder__media {
-    position: relative;
-    max-width: 30rem;
-  }
-  .founder__badge {
-    position: absolute;
-    right: -0.75rem;
-    bottom: 4.5rem;
-    display: grid;
-    gap: 0.35rem;
-    padding: 1rem 1.2rem;
-    border-radius: 1rem;
-    color: #1a1407;
-    background: linear-gradient(160deg, #f6d27a, #e8b63e 55%, #c48f1d);
-    box-shadow: 0 20px 40px -20px rgba(232, 182, 62, 0.6);
-  }
-  .founder__years {
-    font-family: var(--font-display);
-    font-stretch: 125%;
-    font-weight: 800;
-    font-size: 2.6rem;
-    line-height: 0.9;
-  }
-  .founder__copy {
+  .founder__intro {
     display: grid;
     gap: 1.25rem;
+    align-content: start;
   }
   .founder__role {
     color: var(--accent);
     font-size: var(--fs-sm);
     letter-spacing: 0.04em;
+  }
+  .founder__stat {
+    display: flex;
+    align-items: center;
+    gap: 1.1rem;
+    width: fit-content;
+    margin-top: 0.5rem;
+    padding: 1rem 1.4rem 1rem 1.1rem;
+    border: 1px solid rgba(232, 182, 62, 0.35);
+    border-radius: 1rem;
+    background: linear-gradient(160deg, rgba(232, 182, 62, 0.12), rgba(232, 182, 62, 0.02));
+    color: var(--fg-dim);
+  }
+  .founder__years {
+    font-family: var(--font-display);
+    font-stretch: 125%;
+    font-weight: 800;
+    font-size: 3rem;
+    line-height: 0.9;
+    color: var(--accent);
+  }
+  .founder__spec {
+    display: grid;
+    gap: 0.75rem;
+    margin-top: 0.5rem;
+  }
+  .founder__copy {
+    display: grid;
+    gap: 1.25rem;
+    padding-top: 0.25rem;
+  }
+  @media (min-width: 1024px) {
+    .founder__copy {
+      padding-left: clamp(2rem, 4vw, 4rem);
+      border-left: 1px solid var(--line);
+    }
   }
   .founder__p {
     color: var(--fg-dim);
@@ -540,7 +394,7 @@ const faqs = [FAQS[0], FAQS[1], FAQS[2], FAQS[7]];
   }
   .founder__quote {
     position: relative;
-    margin-block: 1rem;
+    margin-block: 1rem 0;
     padding: 1.75rem 1.75rem 1.5rem;
     border: 1px solid var(--line);
     border-left: 2px solid var(--accent);
@@ -562,107 +416,5 @@ const faqs = [FAQS[0], FAQS[1], FAQS[2], FAQS[7]];
   }
   .founder__quote footer {
     color: var(--accent);
-  }
-  .founder__spec {
-    display: grid;
-    gap: 0.75rem;
-  }
-
-  /* Lab */
-  .lab__grid {
-    display: grid;
-    gap: 1rem;
-    margin-top: clamp(2.5rem, 4vw, 4rem);
-    grid-template-columns: repeat(2, 1fr);
-  }
-  @media (min-width: 1024px) {
-    .lab__grid {
-      grid-template-columns: 2fr 1fr 1fr;
-      grid-template-rows: repeat(2, minmax(14rem, 1fr));
-    }
-    .lab__item--lead {
-      grid-row: span 2;
-    }
-  }
-  .lab__item {
-    position: relative;
-    overflow: hidden;
-    border-radius: 1.25rem;
-    background: #111;
-    min-height: 13rem;
-  }
-  .lab__item--lead {
-    grid-column: span 2;
-  }
-  @media (min-width: 1024px) {
-    .lab__item--lead {
-      grid-column: auto;
-    }
-  }
-  .lab__img {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    transition: transform 0.9s var(--ease-out, ease);
-  }
-  .lab__item:hover .lab__img {
-    transform: scale(1.04);
-  }
-  .lab__cap {
-    position: absolute;
-    inset: auto 0 0 0;
-    display: grid;
-    gap: 0.25rem;
-    padding: 1.1rem 1.25rem;
-    color: #f3f0e8;
-    background: linear-gradient(180deg, transparent, rgba(0, 0, 0, 0.8));
-  }
-  .lab__cap .mono {
-    color: #e8b63e;
-  }
-
-  /* Promises */
-  .promises__grid {
-    display: grid;
-    gap: 1px;
-    margin-top: clamp(2.5rem, 4vw, 4rem);
-    border: 1px solid var(--line);
-    border-radius: 1.25rem;
-    overflow: hidden;
-    background: var(--line);
-  }
-  @media (min-width: 900px) {
-    .promises__grid {
-      grid-template-columns: repeat(3, 1fr);
-    }
-  }
-  .promise {
-    display: grid;
-    align-content: start;
-    gap: 0.9rem;
-    padding: 2rem;
-    background: var(--bg);
-  }
-  .regs {
-    display: grid;
-    gap: 1.25rem;
-    margin-top: 2rem;
-    padding: 1.5rem 1.75rem;
-    border: 1px dashed var(--line);
-    border-radius: 1rem;
-    grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
-  }
-  .regs dt {
-    font-family: var(--font-mono);
-    font-size: var(--fs-xs);
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--fg-dim);
-    margin-bottom: 0.3rem;
-  }
-  .regs dd {
-    font-size: var(--fs-sm);
   }
 </style>

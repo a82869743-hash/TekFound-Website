@@ -1,15 +1,12 @@
 ---
-import { Image } from 'astro:assets';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import CtaBand from '../components/CtaBand.astro';
 import PageHero from '../components/PageHero.astro';
 import SectionHead from '../components/SectionHead.astro';
 import Icon from '../components/Icon.astro';
-import Industries from '../components/Industries.astro';
 import BrochureCallout from '../components/BrochureCallout.astro';
 import Faq from '../components/Faq.astro';
 import { SERVICES, CAPABILITY_TAGS } from '../data/services';
-import { CASE_STUDIES } from '../data/caseStudies';
 import { FAQS } from '../data/company';
 import { whatsappLink } from '../config/site';
 import { serviceListSchema, faqSchema } from '../lib/schema';
@@ -96,7 +93,6 @@ const tagRows = [CAPABILITY_TAGS.slice(0, half), CAPABILITY_TAGS.slice(half)];
       <div class="svc-list">
         {
           SERVICES.map((s, i) => {
-            const cases = CASE_STUDIES.filter((c) => c.services.includes(s.id)).slice(0, 2);
             return (
               <section class:list={['svc', i % 2 === 1 && 'svc--alt']} id={s.id} aria-labelledby={`${s.id}-title`}>
                 <header class="svc__head">
@@ -127,11 +123,6 @@ const tagRows = [CAPABILITY_TAGS.slice(0, half), CAPABILITY_TAGS.slice(half)];
                   ))}
                 </ul>
                 <footer class="svc__foot" data-reveal>
-                  <ul class="cluster svc__kw" aria-label="Related expertise">
-                    {s.keywords.slice(0, 4).map((k) => (
-                      <li class="chip">{k}</li>
-                    ))}
-                  </ul>
                   <div class="svc__ctas">
                     <a href={`/contact/?inquiry=${s.inquiry}`} class="btn btn--primary btn--sm">
                       Discuss this service <Icon name="arrow" />
@@ -146,25 +137,6 @@ const tagRows = [CAPABILITY_TAGS.slice(0, half), CAPABILITY_TAGS.slice(half)];
                     </a>
                   </div>
                 </footer>
-                {cases.length > 0 && (
-                  <div class="svc__cases" data-reveal>
-                    <p class="label">Related case studies</p>
-                    <ul>
-                      {cases.map((c) => (
-                        <li>
-                          <a href={`/portfolio/${c.slug}/`} class="svc-case">
-                            <Image src={c.image} alt="" widths={[160, 320]} sizes="80px" class="svc-case__img" />
-                            <span>
-                              <span class="mono xs">Case {c.no} · {c.category}</span>
-                              <strong>{c.shortTitle}</strong>
-                            </span>
-                            <Icon name="arrow" />
-                          </a>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
               </section>
             );
           })
@@ -205,7 +177,6 @@ const tagRows = [CAPABILITY_TAGS.slice(0, half), CAPABILITY_TAGS.slice(half)];
     </ul>
   </section>
 
-  <Industries refCode="S3" />
 
   <section class="section section--flush-top">
     <div class="container">
@@ -416,60 +387,12 @@ const tagRows = [CAPABILITY_TAGS.slice(0, half), CAPABILITY_TAGS.slice(half)];
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
     gap: 1rem;
   }
   .svc__ctas {
     display: flex;
     flex-wrap: wrap;
     gap: 0.6rem;
-  }
-  .svc__cases {
-    display: grid;
-    gap: 0.75rem;
-  }
-  .svc__cases ul {
-    display: grid;
-    gap: 0.75rem;
-  }
-  @media (min-width: 760px) {
-    .svc__cases ul {
-      grid-template-columns: repeat(2, 1fr);
-    }
-  }
-  .svc-case {
-    display: grid;
-    grid-template-columns: 4.5rem 1fr auto;
-    align-items: center;
-    gap: 1rem;
-    padding: 0.6rem 1rem 0.6rem 0.6rem;
-    border: 1px solid var(--line);
-    border-radius: 1rem;
-    transition: border-color 0.3s, background 0.3s;
-  }
-  .svc-case:hover {
-    border-color: color-mix(in srgb, var(--accent) 50%, transparent);
-    background: rgba(232, 182, 62, 0.04);
-  }
-  .svc-case__img {
-    width: 4.5rem;
-    height: 3.4rem;
-    object-fit: cover;
-    border-radius: 0.6rem;
-    background: #fff;
-  }
-  .svc-case > span {
-    display: grid;
-    gap: 0.2rem;
-    font-size: var(--fs-sm);
-  }
-  .svc-case .mono {
-    color: var(--fg-dim);
-  }
-  .svc-case :global(svg) {
-    width: 1rem;
-    height: 1rem;
-    color: var(--accent);
   }
 
   /* Capability marquee */
