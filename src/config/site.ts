@@ -65,7 +65,7 @@ export const SITE = {
   },
 
   brochure: {
-    href: '/downloads/Tekfound-System-Company-Profile.pdf',
+    href: '/downloads/Tekfound-System-Company-Profile.pdf?v=4p',
     label: 'Download Brochure',
   },
 
