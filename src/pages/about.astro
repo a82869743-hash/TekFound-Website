@@ -1,6 +1,7 @@
 ---
 import { Image } from 'astro:assets';
 import BaseLayout from '../layouts/BaseLayout.astro';
+import CtaBand from '../components/CtaBand.astro';
 import PageHero from '../components/PageHero.astro';
 import SectionHead from '../components/SectionHead.astro';
 import Icon from '../components/Icon.astro';
@@ -23,6 +24,7 @@ const faqs = [FAQS[0], FAQS[1], FAQS[2], FAQS[7]];
 ---
 
 <BaseLayout
+  cta={false}
   title="About Tekfound System — Hardware Design & PCB Engineering Company in Vadodara"
   description="Tekfound System is a Makarpura GIDC, Vadodara hardware engineering company led by Jagdish Ramchandani (12+ years). Custom electronics design, multi-layer PCB layout and component-level industrial repair."
   keywords={[
@@ -267,6 +269,7 @@ const faqs = [FAQS[0], FAQS[1], FAQS[2], FAQS[7]];
     </div>
   </section>
 
+  <CtaBand />
   <Faq faqs={faqs} refCode="A9" />
 </BaseLayout>
 

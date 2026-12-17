@@ -1,5 +1,6 @@
 ---
-/** Tekfound mark (vector-traced from the official logo) + wordmark. */
+/** Tekfound mark (vector-traced from the official logo) + wordmark with the tagline. */
+import { SITE } from '../config/site';
 import markRaw from '../assets/images/brand/tekfound-mark.svg?raw';
 interface Props {
   class?: string;
@@ -28,7 +29,7 @@ const gid = `${id}-gold`;
     wordmark && (
       <span class="logo__word">
         <span class="logo__name">TEKFOUND</span>
-        <span class="logo__sub">SYSTEM</span>
+        <span class="logo__sub">{SITE.tagline}</span>
       </span>
     )
   }
@@ -70,10 +71,13 @@ const gid = `${id}-gold`;
   .logo__sub {
     font-family: var(--font-mono);
     font-size: 0.6rem;
-    letter-spacing: 0.52em;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    white-space: nowrap;
     color: var(--accent);
   }
   .logo--lg .logo__sub {
-    font-size: 0.72rem;
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
   }
 </style>

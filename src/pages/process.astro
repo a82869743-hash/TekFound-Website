@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import CtaBand from '../components/CtaBand.astro';
 import PageHero from '../components/PageHero.astro';
 import SectionHead from '../components/SectionHead.astro';
 import Timeline from '../components/Timeline.astro';
@@ -54,6 +55,7 @@ const faqs = [FAQS[0], FAQS[1], FAQS[3], FAQS[4]];
 ---
 
 <BaseLayout
+  cta={false}
   title="Working Process — Hardware Design & Industrial PCB Repair Workflow | Tekfound System"
   description="How Tekfound System works: a 6-step NDA-protected hardware design process from feasibility to production files, and a 5-step component-level industrial PCB repair process with load testing and warranty."
   keywords={[
@@ -152,6 +154,7 @@ const faqs = [FAQS[0], FAQS[1], FAQS[3], FAQS[4]];
     ))
   }
 
+  <CtaBand />
   <Faq faqs={faqs} refCode="P5" paper={false} />
 </BaseLayout>
 
